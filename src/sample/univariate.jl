@@ -184,12 +184,15 @@ Lower is better.
 Ported from `crps_sample` / `crps_edf` / `crps_kdens` in R scoringRules
 (scores_sample_univ.R; mixn.cpp; Jordan, Krüger, Lerch, Allen).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(100)
-crps(dat, 0.5)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> crps(dat, 0.5)
+0.29375
 ```
 """
 function crps(
@@ -239,12 +242,15 @@ R's `bw.nrd`).  Lower is better.
 Ported from `logs_sample` / `lsmixnC` in R scoringRules (scores_sample_univ.R;
 mixn.cpp; Jordan, Krüger, Lerch, Allen).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(100)
-logs(dat, 0.5)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> logs(dat, 0.5)
+1.170691325014339
 ```
 """
 function logs(dat::AbstractVector{<:Real}, y::Real; bw = nothing)
@@ -300,12 +306,15 @@ R's `bw.nrd`).  Lower is better.
 Ported from `clogs_sample` in R scoringRules (scores_sample_univ_weighted.R;
 mixn.cpp; Jordan, Krüger, Lerch, Allen).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(100)
-clogs(dat, 0.5; a = 0.0, b = 1.0)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> clogs(dat, 0.5; a = 0.0, b = 1.0)
+1.170691325014339
 ```
 """
 function clogs(
@@ -378,12 +387,15 @@ Ported from `dss_sample` / `dss_edf` in R scoringRules (scores_sample_univ.R;
 Jordan, Krüger, Lerch, Allen), including the member-weight handling of
 `dss_edf`.
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(100)
-dss(dat, 0.5)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> dss(dat, 0.5)
+0.16335148021272383
 ```
 """
 function dss(dat::AbstractVector{<:Real}, y::Real; w = nothing)
