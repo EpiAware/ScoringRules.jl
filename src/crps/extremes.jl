@@ -9,10 +9,6 @@
 # Dependencies (in the module): SpecialFunctions gamma, digamma, expinti;
 #   EpiAwareADTools cdf_ad_safe (the Gamma CDF, dual-safe in shape and x).
 
-# Below this |shape| the general closed forms are numerically unstable, so the
-# analytic limit (Gumbel for GEV, exponential for GPD) is used instead.
-const _SHAPE_ATOL = 1.0e-12
-
 # ---------------------------------------------------------------------------
 # GEV
 # ---------------------------------------------------------------------------
@@ -21,18 +17,22 @@ const _SHAPE_ATOL = 1.0e-12
 CRPS of a GEV(location, scale, shape) forecast at observation `y`,
 in closed form (Friederichs & Thorarinsdottir 2012). Shape must be < 1.
 
-The Gumbel limit (|shape| < 1e-12) is handled analytically via the
-exponential integral Ei.
+The Gumbel limit (|shape| below `_SHAPE_ATOL`) is handled analytically via
+the exponential integral Ei.
 """
 function _crps_gev(y::Real, shape::Real, location::Real = 0.0, scale::Real = 1.0)
     scale < 0 && return oftype(float(y), NaN)
     shape >= 1 && return oftype(float(y), NaN)
+    # With shape below 1 the mean is finite, so an observation at infinity is
+    # infinitely far from the forecast. The Gumbel form would meet that as
+    # `-Inf + Inf`.
+    isinf(y) && return oftype(float(y), Inf)
 
     y_std = (y - location) / scale   # standardised observation
 
     out = if abs(shape) < _SHAPE_ATOL
         # Gumbel limit: use exponential integral Ei
-        # out = -y_std - γ_E - log 2 - 2·Ei(-exp(-y_std))
+        # out = -y_std + γ_E - log 2 - 2·Ei(-exp(-y_std))
         # where γ_E = -digamma(1)
         -y_std - digamma(one(float(y_std))) - log(oftype(float(y_std), 2)) -
             2 * expinti(-exp(-y_std))
