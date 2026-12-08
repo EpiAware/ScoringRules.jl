@@ -108,7 +108,7 @@ function dss(d::_DssForecast, y::Real)
     # A nonexistent variance means the DSS is undefined; return NaN, as the
     # dss_* functions in R scoringRules do.
     (isfinite(v) && v > 0) || return NaN
-    m = mean(d)
+    m = _forecast_mean(d)
     return (y - m)^2 / v + log(v)
 end
 
@@ -118,6 +118,108 @@ end
 # second moment for shape β ≤ 2) is guarded here.
 _forecast_var(d::UnivariateDistribution) = var(d)
 _forecast_var(d::LogLogistic) = d.β > 2 ? var(d) : oftype(float(d.β), Inf)
+
+# Forecast mean for `dss`, called only once the variance is known to be usable.
+_forecast_mean(d::UnivariateDistribution) = mean(d)
+
+# GEV moments near the Gumbel limit. `mean` and `var` of a GEV are
+# `μ + σ(Γ(1−ξ) − 1)/ξ` and `σ²(Γ(1−2ξ) − Γ(1−ξ)²)/ξ²`, whose numerators are
+# O(ξ) and O(ξ²): evaluated as written they cancel as ξ → 0, so that at
+# ξ = 10⁻⁸ the variance comes out as 2.22 against the true 1.645. Differences
+# of `loggamma` do not help, as `loggamma(1−ξ)` is itself O(ξ) with an
+# absolute rather than relative error.
+#
+# Both moments are instead built from the Maclaurin series
+#
+#   log Γ(1−ξ) = γξ + Σ_{k≥2} ζ(k) ξ^k / k,
+#
+# which converges for |ξ| < 1 with exact coefficients. Dividing the leading ξ
+# (mean) or ξ² (variance) out of the series term by term removes the
+# cancellation, and the Gumbel limit falls out at ξ = 0 without a branch. Above
+# `_GEV_SERIES_ATOL` the gamma forms lose at most two digits and are used as
+# they are. Every term is summed rather than stopping once one drops below
+# round-off: at ξ = 0 the later terms are zero in value but carry the higher
+# derivatives in ξ. At |ξ| ≤ 0.1 the 30 terms leave a truncation error near
+# 10⁻³⁰ in the mean series and, as its coefficients grow like 2^k, near 10⁻²²
+# in the variance series: both far below Float64 round-off.
+#
+# The coefficients of both series below, ζ(k)/k and ζ(k)(2^k − 2)/k for
+# k = 2 … 31, are fixed tables rather than computed in the loop, which also
+# keeps `exp2` of the loop index out of reverse-mode AD (Mooncake rejects it).
+const _LGAMMA1M_COEFS = ntuple(j -> zeta(j + 1) / (j + 1), 30)
+const _LGAMMA_GAP_COEFS = ntuple(j -> zeta(j + 1) * (2.0^(j + 1) - 2) / (j + 1), 30)
+const _EULER_GAMMA = -digamma(1.0)
+const _GEV_SERIES_ATOL = 0.1
+
+# The series runs in the shape's own float type, seen through any AD wrapper,
+# so a Float32 forecast keeps Float32 moments. Its Float64 coefficients and 30
+# terms cap it at Float64 accuracy, so a wider type such as BigFloat keeps the
+# gamma forms. Its extra digits absorb their cancellation only while ξ² stays
+# well above its `eps`: a 256-bit BigFloat loses the variance below |ξ| ≈ 1e-38,
+# as on the plain `var` path. The sums run in at least Float32 and are
+# converted back, as the later variance coefficients exceed floatmax(Float16).
+_gev_series_type(ξ::Real) = typeof(float(primal(ξ)))
+_gev_sum_type(ξ::Real) = promote_type(_gev_series_type(ξ), Float32)
+function _gev_use_series(ξ::Real)
+    return abs(ξ) <= _GEV_SERIES_ATOL &&
+        precision(_gev_series_type(ξ)) <= precision(Float64)
+end
+
+# `expm1(q)/q = Σ_{n≥0} qⁿ/(n+1)!`, continued to 1 at q = 0. On the series path
+# |q| stays below about 0.07, where twelve terms of the Taylor series leave an
+# error below 10⁻¹⁹, so the polynomial is used throughout that range. Both
+# alternatives fail under automatic differentiation: a branch on `q == 0`
+# divides 0/0 for a dual with zero value and nonzero partial, and
+# `expm1(q)/q` itself differentiates by cancellation for small q.
+const _EXPM1_OVER_COEFS = ntuple(n -> 1 / factorial(n), 12)   # 1/1! … 1/12!
+@inline function _expm1_over(q::Real)
+    abs(q) <= 0.1 || return expm1(q) / q
+    S = _gev_series_type(q)
+    return evalpoly(q, map(S, _EXPM1_OVER_COEFS))
+end
+
+# `log Γ(1−ξ) / ξ  =  γ + Σ_{k≥2} ζ(k) ξ^{k−1} / k`.
+function _lgamma1m_over(ξ::Real)
+    W = _gev_sum_type(ξ)
+    acc = W(_EULER_GAMMA) + zero(float(ξ))
+    pw = float(ξ)
+    for c in _LGAMMA1M_COEFS
+        acc += W(c) * pw
+        pw *= ξ
+    end
+    return oftype(float(ξ), acc)
+end
+
+# `(log Γ(1−2ξ) − 2 log Γ(1−ξ)) / ξ²  =  Σ_{k≥2} ζ(k)(2^k − 2) ξ^{k−2} / k`.
+# The γξ terms cancel exactly, so the sum starts at k = 2.
+function _lgamma_gap_over(ξ::Real)
+    W = _gev_sum_type(ξ)
+    acc = zero(W) + zero(float(ξ))
+    pw = one(float(ξ))
+    for c in _LGAMMA_GAP_COEFS
+        acc += W(c) * pw
+        pw *= ξ
+    end
+    return oftype(float(ξ), acc)
+end
+
+# `Γ(1−ξ) − 1 = expm1(ξ · log Γ(1−ξ)/ξ)`, so the mean is
+# `μ + σ m expm1(ξm)/(ξm)` with `m = log Γ(1−ξ)/ξ`.
+function _forecast_mean(d::GeneralizedExtremeValue)
+    ξ = d.ξ
+    _gev_use_series(ξ) || return mean(d)
+    m = _lgamma1m_over(ξ)
+    return d.μ + d.σ * m * _expm1_over(ξ * m)
+end
+
+# `Γ(1−2ξ) − Γ(1−ξ)² = Γ(1−ξ)² expm1(ξ² v)` with
+# `v = (log Γ(1−2ξ) − 2 log Γ(1−ξ))/ξ²`.
+function _forecast_var(d::GeneralizedExtremeValue)
+    ξ = d.ξ
+    _gev_use_series(ξ) || return var(d)
+    v = _lgamma_gap_over(ξ)
+    return d.σ^2 * gamma(1 - ξ)^2 * v * _expm1_over(ξ^2 * v)
+end
 
 """
     dss_moments(y, mean, var)
