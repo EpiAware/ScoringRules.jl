@@ -165,13 +165,17 @@ function _gev_use_series(ξ::Real)
         precision(_gev_series_type(ξ)) <= precision(Float64)
 end
 
-# `expm1(q)/q`, continued to 1 at q = 0. A Taylor polynomial near zero rather
-# than a branch on `q == 0`: under automatic differentiation a dual with zero
-# value and nonzero partial is not `iszero`, so the branch would divide 0/0.
-# The truncation error at the cutoff is below 10⁻²¹.
+# `expm1(q)/q = Σ_{n≥0} qⁿ/(n+1)!`, continued to 1 at q = 0. On the series path
+# |q| stays below about 0.07, where twelve terms of the Taylor series leave an
+# error below 10⁻¹⁹, so the polynomial is used throughout that range. Both
+# alternatives fail under automatic differentiation: a branch on `q == 0`
+# divides 0/0 for a dual with zero value and nonzero partial, and
+# `expm1(q)/q` itself differentiates by cancellation for small q.
+const _EXPM1_OVER_COEFS = ntuple(n -> 1 / factorial(n), 12)   # 1/1! … 1/12!
 @inline function _expm1_over(q::Real)
-    abs(q) < 1.0e-5 && return 1 + q / 2 + q^2 / 6 + q^3 / 24
-    return expm1(q) / q
+    abs(q) <= 0.1 || return expm1(q) / q
+    S = _gev_series_type(q)
+    return evalpoly(q, map(S, _EXPM1_OVER_COEFS))
 end
 
 # `log Γ(1−ξ) / ξ  =  γ + Σ_{k≥2} ζ(k) ξ^{k−1} / k`.

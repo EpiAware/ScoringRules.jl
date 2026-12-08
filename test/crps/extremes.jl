@@ -127,6 +127,19 @@ end
     @test d2m(1.0e-300) ≈ d2m_ref rtol = 1.0e-12
     @test d2m(1.0e-17) ≈ d2m_ref rtol = 1.0e-12
 
+    # Derivatives in the shape stay accurate away from ξ = 0 too, in Float32 as
+    # in Float64: `expm1(q)/q` would differentiate by cancellation there.
+    for ξ in (1.8e-5, 1.0e-4, 2.6e-3, -0.05)
+        for f in (ScoringRules._forecast_mean, ScoringRules._forecast_var)
+            d1(T) = ForwardDiff.derivative(x -> f(GeneralizedExtremeValue(T(0.5), T(2), x)), T(ξ))
+            d2(T) = ForwardDiff.derivative(
+                y -> ForwardDiff.derivative(x -> f(GeneralizedExtremeValue(T(0.5), T(2), x)), y), T(ξ),
+            )
+            @test d1(Float32) ≈ d1(Float64) rtol = 1.0e-5
+            @test d2(Float32) ≈ d2(Float64) rtol = 1.0e-3
+        end
+    end
+
     # A Float32 forecast keeps Float32 moments, on either side of the cutoff.
     for ξ in (0.01f0, -0.05f0, 0.3f0)
         d32 = GeneralizedExtremeValue(0.0f0, 1.0f0, ξ)
