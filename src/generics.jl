@@ -154,9 +154,10 @@ const _GEV_SERIES_ATOL = 0.1
 # The series runs in the shape's own float type, seen through any AD wrapper,
 # so a Float32 forecast keeps Float32 moments. Its Float64 coefficients and 30
 # terms cap it at Float64 accuracy, so a wider type such as BigFloat keeps the
-# gamma forms, whose cancellation it has the digits to absorb. The sums run in
-# at least Float32 and are converted back, as the later variance coefficients
-# exceed floatmax(Float16).
+# gamma forms. Its extra digits absorb their cancellation only while ξ² stays
+# well above its `eps`: a 256-bit BigFloat loses the variance below |ξ| ≈ 1e-38,
+# as on the plain `var` path. The sums run in at least Float32 and are
+# converted back, as the later variance coefficients exceed floatmax(Float16).
 _gev_series_type(ξ::Real) = typeof(float(primal(ξ)))
 _gev_sum_type(ξ::Real) = promote_type(_gev_series_type(ξ), Float32)
 function _gev_use_series(ξ::Real)
