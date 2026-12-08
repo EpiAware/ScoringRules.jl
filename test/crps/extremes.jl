@@ -48,3 +48,68 @@
         end
     end
 end
+
+@testitem "GEV dss moments stay accurate near the Gumbel limit" tags = [:crps] begin
+    using ScoringRules
+    using Distributions
+    using ForwardDiff
+    using SpecialFunctions: gamma
+
+    # The GEV mean and variance are differences of gamma functions divided by
+    # ξ and ξ², which cancel in Float64 as ξ → 0. Reference: the same closed
+    # forms evaluated in 512-bit BigFloat, where the cancellation costs at most
+    # a few dozen of ~150 digits.
+    function gev_moments_big(μ, σ, ξ)
+        setprecision(BigFloat, 512) do
+            μb, σb, ξb = big(μ), big(σ), big(ξ)
+            iszero(ξb) && return (
+                μb + σb * Base.MathConstants.eulergamma, σb^2 * big(π)^2 / 6,
+            )
+            g1, g2 = gamma(1 - ξb), gamma(1 - 2ξb)
+            return (μb + σb * (g1 - 1) / ξb, σb^2 * (g2 - g1^2) / ξb^2)
+        end
+    end
+
+    ξs = [0.0]
+    for e in -12:-2, s in (1, -1), c in (1.0, 3.7)
+        push!(ξs, s * c * 10.0^e)
+    end
+    # Either side of the cutoff where the series hands over to the gamma forms.
+    append!(ξs, (0.099, 0.1, 0.101, 0.2, -0.099, -0.1, -0.101, -0.2))
+
+    for (μ, σ) in ((0.0, 1.0), (0.5, 2.0)), ξ in ξs, y in (1.3, -0.4)
+        d = GeneralizedExtremeValue(μ, σ, ξ)
+        mb, vb = gev_moments_big(μ, σ, ξ)
+        m, v = Float64(mb), Float64(vb)
+        @test ScoringRules._forecast_mean(d) ≈ m rtol = 1.0e-13
+        @test ScoringRules._forecast_var(d) ≈ v rtol = 1.0e-13
+        @test dss(d, y) ≈ Float64((y - mb)^2 / vb + log(vb)) rtol = 1.0e-12
+    end
+
+    # The Gumbel limit, mean μ + σγ and variance σ²π²/6: at ξ = 1e-8 the
+    # cancelling gamma forms put the variance at 2.22 instead of 1.645.
+    γ = 0.5772156649015329
+    for (μ, σ) in ((0.0, 1.0), (0.5, 2.0))
+        v = σ^2 * π^2 / 6
+        ref = (1.3 - (μ + σ * γ))^2 / v + log(v)
+        @test dss(GeneralizedExtremeValue(μ, σ, 0.0), 1.3) ≈ ref rtol = 1.0e-12
+        for ξ in (1.0e-12, 1.0e-9, 1.0e-8, 1.0e-7, -1.0e-9)
+            @test dss(GeneralizedExtremeValue(μ, σ, ξ), 1.3) ≈ ref rtol = 1.0e-6
+        end
+    end
+
+    # Reference: dss_gev in R scoringRules 1.1.3, away from the limit.
+    @test dss(GeneralizedExtremeValue(0.0, 1.0, 0.2), 0.3) ≈ 1.28839631495693 rtol = 1.0e-8
+    @test isnan(dss(GeneralizedExtremeValue(0.0, 1.0, 0.5), 0.3))
+
+    # Derivatives in the shape at ξ = 0, against the Taylor coefficients of the
+    # moments there: d mean/dξ = σ(γ² + π²/6)/2 and d var/dξ = σ²(γπ²/3 + 2ζ(3)).
+    ζ3 = 1.2020569031595942
+    σ = 2.0
+    dm = ForwardDiff.derivative(ξ -> ScoringRules._forecast_mean(GeneralizedExtremeValue(0.5, σ, ξ)), 0.0)
+    dv = ForwardDiff.derivative(ξ -> ScoringRules._forecast_var(GeneralizedExtremeValue(0.5, σ, ξ)), 0.0)
+    @test dm ≈ σ * (γ^2 + π^2 / 6) / 2 rtol = 1.0e-12
+    @test dv ≈ σ^2 * (γ * π^2 / 3 + 2ζ3) rtol = 1.0e-12
+    g = ForwardDiff.gradient(p -> dss(GeneralizedExtremeValue(p[1], p[2], p[3]), 1.3), [0.5, σ, 0.0])
+    @test all(isfinite, g)
+end
