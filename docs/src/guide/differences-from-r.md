@@ -13,26 +13,19 @@ families and their truncated and censored variants. ScoringRules.jl provides
 no closed-form derivatives; gradients come from automatic differentiation of
 `crps`.
 
-## GEV CRPS: Gumbel case (shape ≈ 0)
+## GEV CRPS: Gumbel limit (shape ≈ 0)
 
-For a `GeneralizedExtremeValue(μ, σ, 0)` distribution (the Gumbel limit,
-``\xi \to 0``), the general closed-form expression is numerically unstable.
-R's implementation falls back to numerical integration in this limit.
-
-ScoringRules.jl instead evaluates the Gumbel limit analytically using the
-exponential integral ``\mathrm{Ei}`` from
-[SpecialFunctions.jl](https://github.com/JuliaMath/SpecialFunctions.jl):
+As the shape goes to zero the general closed form cancels two terms of size `1/ξ`, so it loses a relative `eps/ξ`. R falls back to numerical integration there (and warns that installing the `gsl` package would sharpen it). This package evaluates the Gumbel limit analytically with the exponential integral ``\mathrm{Ei}`` from [SpecialFunctions.jl](https://github.com/JuliaMath/SpecialFunctions.jl):
 
 ```math
-\mathrm{CRPS}_\mathrm{Gumbel} = -z - \gamma_E - \log 2 - 2\,\mathrm{Ei}(-e^{-z})
+\mathrm{CRPS}_\mathrm{Gumbel} = -z + \gamma_E - \log 2 - 2\,\mathrm{Ei}(-e^{-z})
 ```
 
-where ``z = (y - \mu)/\sigma`` and ``\gamma_E = -\psi(1)`` is the
-Euler–Mascheroni constant. This is the same formula as for the general GEV but
-taken in the limit ``\xi \to 0``. Numerically it is more accurate than the
-integrate fallback because `expinti` is implemented in arbitrary precision.
-Results agree with R's numerical integration to within the integration tolerance
-in all tested cases.
+where ``z = (y - \mu)/\sigma`` and ``\gamma_E = -\psi(1)`` is the Euler–Mascheroni constant. The switch between the two expressions sits at ``|\xi| = \sqrt{\mathrm{eps}}``, where the error of each is around ``3 \times 10^{-8}``. R switches at ``10^{-12}`` instead, which leaves its general expression to cancel for four more orders of magnitude: just above that threshold it is out by between ``10^{-4}`` and ``2 \times 10^{-3}`` relative. At ``\sqrt{\mathrm{eps}}`` R is on its general branch and accurate.
+
+## Generalised Pareto CRPS near shape 0
+
+R forms `(1 + ξz)^(-1/ξ)` directly. For a small shape the whole of `ξz` is lost to rounding in the `1 + ξz`, and dividing by `ξ` in the exponent multiplies that error by `1/ξ`: at `shape = 1e-12` and `y = 0.5`, `crps_gpd` gives 0.2130074 where the exponential limit is 0.2130613. This package takes the same expression through `log1p`, which is accurate to the last bit or two for every shape, and continues it smoothly to the exponential limit at shape 0, so derivatives in the shape are also right there.
 
 ## Ensemble DSS: population vs sample variance
 

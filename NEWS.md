@@ -1,5 +1,6 @@
 ## Unreleased
 
+- `crps` for `GeneralizedExtremeValue` and `GeneralizedPareto` stays accurate as the shape nears 0: the GEV switches to its Gumbel limit at `|ξ| < sqrt(eps())` rather than `1e-12`, cutting the error there from about 7e-5 to 3e-8 relative, and the GPD is computed through `log1p`, so it reaches the exponential limit with no threshold and its derivative in the shape is continuous at 0. A GEV forecast scores `Inf` at an infinite observation at every shape; it used to return `NaN` at shape 0.
 - `crps(::Poisson, y)` returns `NaN` for a `NaN` observation, `Inf` for an infinite one and a finite score for an observation beyond the range of `Int`, as R's `crps_pois` does. It used to throw.
 - `crps(dat, y; bw)` warns that `bw` is ignored when the method is `:edf`, as R's `crps_sample` does.
 
