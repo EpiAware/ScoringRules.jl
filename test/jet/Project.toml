@@ -7,5 +7,5 @@ ScoringRules = "1fcf7366-10ae-49d1-a4dc-286b3bf402d3"
 ScoringRules = {path = "../.."}
 
 [compat]
-EpiAwarePackageTools = "0.3, 0.4"
+EpiAwarePackageTools = "0.5"
 JET = "0.11, 0.12, 0.13"
