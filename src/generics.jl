@@ -137,7 +137,10 @@ _forecast_mean(d::UnivariateDistribution) = mean(d)
 # (mean) or ξ² (variance) out of the series term by term removes the
 # cancellation, and the Gumbel limit falls out at ξ = 0 without a branch. Above
 # `_GEV_SERIES_ATOL` the gamma forms lose at most two digits and are used as
-# they are.
+# they are. Every term is summed rather than stopping once one drops below
+# round-off: at ξ = 0 the later terms are zero in value but carry the higher
+# derivatives in ξ, and at |ξ| ≤ 0.1 the 30 terms leave a truncation error
+# near 10⁻³⁰.
 const _ZETA_SERIES = ntuple(k -> zeta(k + 1), 30)   # ζ(2) … ζ(31)
 const _EULER_GAMMA = -digamma(1.0)
 const _GEV_SERIES_ATOL = 0.1
@@ -156,9 +159,7 @@ function _lgamma1m_over(ξ::Real)
     acc = oftype(float(ξ), _EULER_GAMMA)
     pw = float(ξ)
     for k in 2:(length(_ZETA_SERIES) + 1)
-        t = _ZETA_SERIES[k - 1] / k * pw
-        acc += t
-        abs(t) <= eps(abs(acc)) && break
+        acc += _ZETA_SERIES[k - 1] / k * pw
         pw *= ξ
     end
     return acc
@@ -170,9 +171,7 @@ function _lgamma_gap_over(ξ::Real)
     acc = zero(float(ξ))
     pw = one(float(ξ))
     for k in 2:(length(_ZETA_SERIES) + 1)
-        t = _ZETA_SERIES[k - 1] * (exp2(k) - 2) / k * pw
-        acc += t
-        abs(t) <= eps(abs(acc)) && break
+        acc += _ZETA_SERIES[k - 1] * (exp2(k) - 2) / k * pw
         pw *= ξ
     end
     return acc

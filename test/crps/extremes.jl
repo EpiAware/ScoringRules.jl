@@ -112,4 +112,18 @@ end
     @test dv ≈ σ^2 * (γ * π^2 / 3 + 2ζ3) rtol = 1.0e-12
     g = ForwardDiff.gradient(p -> dss(GeneralizedExtremeValue(p[1], p[2], p[3]), 1.3), [0.5, σ, 0.0])
     @test all(isfinite, g)
+
+    # Second derivative of the mean in the shape, at and next to ξ = 0, against
+    # the Taylor coefficient: Γ(1−ξ) = exp(γξ + ζ(2)ξ²/2 + ζ(3)ξ³/3 + …), so
+    # d² mean/dξ² at 0 is 2σ(γ³/6 + γζ(2)/2 + ζ(3)/3).
+    d2m_ref = 2σ * (γ^3 / 6 + γ * (π^2 / 6) / 2 + ζ3 / 3)
+    d2m(ξ0) = ForwardDiff.derivative(
+        x -> ForwardDiff.derivative(
+            ξ -> ScoringRules._forecast_mean(GeneralizedExtremeValue(0.5, σ, ξ)), x
+        ),
+        ξ0,
+    )
+    @test d2m(0.0) ≈ d2m_ref rtol = 1.0e-12
+    @test d2m(1.0e-300) ≈ d2m_ref rtol = 1.0e-12
+    @test d2m(1.0e-17) ≈ d2m_ref rtol = 1.0e-12
 end
