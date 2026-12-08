@@ -139,8 +139,10 @@ _forecast_mean(d::UnivariateDistribution) = mean(d)
 # `_GEV_SERIES_ATOL` the gamma forms lose at most two digits and are used as
 # they are. Every term is summed rather than stopping once one drops below
 # round-off: at ξ = 0 the later terms are zero in value but carry the higher
-# derivatives in ξ, and at |ξ| ≤ 0.1 the 30 terms leave a truncation error
-# near 10⁻³⁰.
+# derivatives in ξ. At |ξ| ≤ 0.1 the 30 terms leave a truncation error near
+# 10⁻³⁰ in the mean series and, as its coefficients grow like 2^k, near 10⁻²²
+# in the variance series: both far below Float64 round-off.
+#
 # The coefficients of both series below, ζ(k)/k and ζ(k)(2^k − 2)/k for
 # k = 2 … 31, are fixed tables rather than computed in the loop, which also
 # keeps `exp2` of the loop index out of reverse-mode AD (Mooncake rejects it).
@@ -152,9 +154,9 @@ const _GEV_SERIES_ATOL = 0.1
 # The series runs in the shape's own float type, seen through any AD wrapper,
 # so a Float32 forecast keeps Float32 moments. Its Float64 coefficients and 30
 # terms cap it at Float64 accuracy, so a wider type such as BigFloat keeps the
-# gamma forms, whose cancellation it has the digits to absorb.
-# Narrower types than Float32 are widened to it: the later variance
-# coefficients exceed floatmax(Float16).
+# gamma forms, whose cancellation it has the digits to absorb. Types narrower
+# than Float32 are widened to it, as the later variance coefficients exceed
+# floatmax(Float16).
 _gev_series_type(ξ::Real) = promote_type(typeof(float(primal(ξ))), Float32)
 function _gev_use_series(ξ::Real)
     return abs(ξ) <= _GEV_SERIES_ATOL &&
