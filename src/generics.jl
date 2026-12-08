@@ -141,7 +141,11 @@ _forecast_mean(d::UnivariateDistribution) = mean(d)
 # round-off: at ξ = 0 the later terms are zero in value but carry the higher
 # derivatives in ξ, and at |ξ| ≤ 0.1 the 30 terms leave a truncation error
 # near 10⁻³⁰.
-const _ZETA_SERIES = ntuple(k -> zeta(k + 1), 30)   # ζ(2) … ζ(31)
+# The coefficients of both series below, ζ(k)/k and ζ(k)(2^k − 2)/k for
+# k = 2 … 31, are fixed tables rather than computed in the loop, which also
+# keeps `exp2` of the loop index out of reverse-mode AD (Mooncake rejects it).
+const _LGAMMA1M_COEFS = ntuple(j -> zeta(j + 1) / (j + 1), 30)
+const _LGAMMA_GAP_COEFS = ntuple(j -> zeta(j + 1) * (2.0^(j + 1) - 2) / (j + 1), 30)
 const _EULER_GAMMA = -digamma(1.0)
 const _GEV_SERIES_ATOL = 0.1
 
@@ -169,8 +173,8 @@ function _lgamma1m_over(ξ::Real)
     S = _gev_series_type(ξ)
     acc = oftype(float(ξ), S(_EULER_GAMMA))
     pw = float(ξ)
-    for k in 2:(length(_ZETA_SERIES) + 1)
-        acc += S(_ZETA_SERIES[k - 1] / k) * pw
+    for c in _LGAMMA1M_COEFS
+        acc += S(c) * pw
         pw *= ξ
     end
     return acc
@@ -182,8 +186,8 @@ function _lgamma_gap_over(ξ::Real)
     S = _gev_series_type(ξ)
     acc = zero(float(ξ))
     pw = one(float(ξ))
-    for k in 2:(length(_ZETA_SERIES) + 1)
-        acc += S(_ZETA_SERIES[k - 1] * (exp2(k) - 2) / k) * pw
+    for c in _LGAMMA_GAP_COEFS
+        acc += S(c) * pw
         pw *= ξ
     end
     return acc

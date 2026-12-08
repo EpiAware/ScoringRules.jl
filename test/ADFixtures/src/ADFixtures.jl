@@ -300,6 +300,14 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         [1.0, 2.0], (Constant([-1.0, 0.5, 2.0]),)
     )
 
+    # A GEV with a small shape takes its moments from the series near the
+    # Gumbel limit rather than from `mean`/`var`, so it is a separate path.
+    _push!(
+        "GEV dss near the Gumbel limit",
+        (θ, obs) -> sum(y -> dss(GeneralizedExtremeValue(θ[1], θ[2], θ[3]), y), obs),
+        [0.5, 2.0, 0.05], (Constant([-1.0, 0.5, 2.0]),)
+    )
+
     # --- sample (ensemble) logs/dss: gradient w.r.t. the ensemble itself,
     # the observation held fixed. These are the two functions #9 proposes
     # adding member weights to — a regression harness here covers the
