@@ -39,7 +39,7 @@ What that means in practice:
   [Validation against R](https://epiaware.org/ScoringRules.jl/dev/guide/validation-against-r)
   for a live value- and gradient-level comparison). The one genuine numerical
   difference is the log-logistic Dawid–Sebastiani score, where R has a bug that
-  returns `NaN` and we return the correct value; a couple of other choices differ
+  returns `NaN` and we return the correct value. A couple of other choices differ
   in method but not in results (e.g. an analytic GEV Gumbel limit in place of R's
   numerical integration). Both are documented under
   [Differences from R](https://epiaware.org/ScoringRules.jl/dev/guide/differences-from-r).
