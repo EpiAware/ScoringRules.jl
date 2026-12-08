@@ -135,9 +135,12 @@ end
     end
 
     # A Float16 forecast is too narrow for the variance series, whose later
-    # coefficients exceed floatmax(Float16): the series runs in Float32.
-    for ξ in (Float16(0), Float16(0.01), Float16(-0.05))
+    # coefficients exceed floatmax(Float16): it is computed in Float32 and
+    # rounded back, so the score stays finite and Float16 on either side of the
+    # cutoff.
+    for ξ in (Float16(0), Float16(0.01), Float16(-0.05), Float16(0.2))
         d16 = GeneralizedExtremeValue(Float16(0), Float16(1), ξ)
+        @test dss(d16, Float16(1.3)) isa Float16
         @test isfinite(dss(d16, Float16(1.3)))
         @test dss(d16, Float16(1.3)) ≈ dss(GeneralizedExtremeValue(0.0, 1.0, Float64(ξ)), 1.3) rtol = 1.0e-2
     end

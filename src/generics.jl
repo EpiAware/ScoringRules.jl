@@ -154,10 +154,10 @@ const _GEV_SERIES_ATOL = 0.1
 # The series runs in the shape's own float type, seen through any AD wrapper,
 # so a Float32 forecast keeps Float32 moments. Its Float64 coefficients and 30
 # terms cap it at Float64 accuracy, so a wider type such as BigFloat keeps the
-# gamma forms, whose cancellation it has the digits to absorb. Types narrower
-# than Float32 are widened to it, as the later variance coefficients exceed
-# floatmax(Float16).
-_gev_series_type(ξ::Real) = promote_type(typeof(float(primal(ξ))), Float32)
+# gamma forms, whose cancellation it has the digits to absorb. A Float16
+# forecast is computed in Float32 and rounded back (methods below), as the
+# later variance coefficients exceed floatmax(Float16).
+_gev_series_type(ξ::Real) = typeof(float(primal(ξ)))
 function _gev_use_series(ξ::Real)
     return abs(ξ) <= _GEV_SERIES_ATOL &&
         precision(_gev_series_type(ξ)) <= precision(Float64)
@@ -214,6 +214,11 @@ function _forecast_var(d::GeneralizedExtremeValue)
     v = _lgamma_gap_over(ξ)
     return d.σ^2 * gamma(1 - ξ)^2 * v * _expm1_over(ξ^2 * v)
 end
+
+_gev32(d::GeneralizedExtremeValue{Float16}) =
+    GeneralizedExtremeValue(Float32(d.μ), Float32(d.σ), Float32(d.ξ))
+_forecast_mean(d::GeneralizedExtremeValue{Float16}) = Float16(_forecast_mean(_gev32(d)))
+_forecast_var(d::GeneralizedExtremeValue{Float16}) = Float16(_forecast_var(_gev32(d)))
 
 """
     dss_moments(y, mean, var)
