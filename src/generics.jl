@@ -154,10 +154,11 @@ const _GEV_SERIES_ATOL = 0.1
 # The series runs in the shape's own float type, seen through any AD wrapper,
 # so a Float32 forecast keeps Float32 moments. Its Float64 coefficients and 30
 # terms cap it at Float64 accuracy, so a wider type such as BigFloat keeps the
-# gamma forms, whose cancellation it has the digits to absorb. A Float16
-# forecast is computed in Float32 and rounded back (methods below), as the
-# later variance coefficients exceed floatmax(Float16).
+# gamma forms, whose cancellation it has the digits to absorb. The sums run in
+# at least Float32 and are converted back, as the later variance coefficients
+# exceed floatmax(Float16).
 _gev_series_type(ξ::Real) = typeof(float(primal(ξ)))
+_gev_sum_type(ξ::Real) = promote_type(_gev_series_type(ξ), Float32)
 function _gev_use_series(ξ::Real)
     return abs(ξ) <= _GEV_SERIES_ATOL &&
         precision(_gev_series_type(ξ)) <= precision(Float64)
@@ -174,27 +175,27 @@ end
 
 # `log Γ(1−ξ) / ξ  =  γ + Σ_{k≥2} ζ(k) ξ^{k−1} / k`.
 function _lgamma1m_over(ξ::Real)
-    S = _gev_series_type(ξ)
-    acc = oftype(float(ξ), S(_EULER_GAMMA))
+    W = _gev_sum_type(ξ)
+    acc = W(_EULER_GAMMA) + zero(float(ξ))
     pw = float(ξ)
     for c in _LGAMMA1M_COEFS
-        acc += S(c) * pw
+        acc += W(c) * pw
         pw *= ξ
     end
-    return acc
+    return oftype(float(ξ), acc)
 end
 
 # `(log Γ(1−2ξ) − 2 log Γ(1−ξ)) / ξ²  =  Σ_{k≥2} ζ(k)(2^k − 2) ξ^{k−2} / k`.
 # The γξ terms cancel exactly, so the sum starts at k = 2.
 function _lgamma_gap_over(ξ::Real)
-    S = _gev_series_type(ξ)
-    acc = zero(float(ξ))
+    W = _gev_sum_type(ξ)
+    acc = zero(W) + zero(float(ξ))
     pw = one(float(ξ))
     for c in _LGAMMA_GAP_COEFS
-        acc += S(c) * pw
+        acc += W(c) * pw
         pw *= ξ
     end
-    return acc
+    return oftype(float(ξ), acc)
 end
 
 # `Γ(1−ξ) − 1 = expm1(ξ · log Γ(1−ξ)/ξ)`, so the mean is
@@ -214,11 +215,6 @@ function _forecast_var(d::GeneralizedExtremeValue)
     v = _lgamma_gap_over(ξ)
     return d.σ^2 * gamma(1 - ξ)^2 * v * _expm1_over(ξ^2 * v)
 end
-
-_gev32(d::GeneralizedExtremeValue{Float16}) =
-    GeneralizedExtremeValue(Float32(d.μ), Float32(d.σ), Float32(d.ξ))
-_forecast_mean(d::GeneralizedExtremeValue{Float16}) = Float16(_forecast_mean(_gev32(d)))
-_forecast_var(d::GeneralizedExtremeValue{Float16}) = Float16(_forecast_var(_gev32(d)))
 
 """
     dss_moments(y, mean, var)

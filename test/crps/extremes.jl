@@ -135,14 +135,17 @@ end
     end
 
     # A Float16 forecast is too narrow for the variance series, whose later
-    # coefficients exceed floatmax(Float16): it is computed in Float32 and
+    # coefficients exceed floatmax(Float16): it is summed in Float32 and
     # rounded back, so the score stays finite and Float16 on either side of the
-    # cutoff.
+    # cutoff, under ForwardDiff too.
     for ξ in (Float16(0), Float16(0.01), Float16(-0.05), Float16(0.2))
         d16 = GeneralizedExtremeValue(Float16(0), Float16(1), ξ)
         @test dss(d16, Float16(1.3)) isa Float16
         @test isfinite(dss(d16, Float16(1.3)))
         @test dss(d16, Float16(1.3)) ≈ dss(GeneralizedExtremeValue(0.0, 1.0, Float64(ξ)), 1.3) rtol = 1.0e-2
+        g16 = ForwardDiff.gradient(p -> dss(GeneralizedExtremeValue(p...), Float16(1.3)), Float16[0, 1, ξ])
+        g64 = ForwardDiff.gradient(p -> dss(GeneralizedExtremeValue(p...), 1.3), [0.0, 1.0, Float64(ξ)])
+        @test g16 ≈ g64 rtol = 2.0e-2
     end
 
     # A BigFloat forecast keeps its own precision: against the 512-bit closed
