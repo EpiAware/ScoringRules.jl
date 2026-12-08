@@ -148,20 +148,23 @@ The score at level α with forecast q and observation y is
 which equals `(1 - α)(q - y)` when `y < q` and `α(y - q)` when `y ≥ q`
 (Koenker & Bassett 1978).  Lower values indicate better forecasts.
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-levels = [0.1, 0.5, 0.9]
-q = [-1.28, 0.0, 1.28]
-quantile_score(levels, q, 1.0)
-```
+```jldoctest
+julia> using ScoringRules
 
-```@example
-using ScoringRules
-levels = [0.1, 0.5, 0.9]
-q = [-1.28, 0.0, 1.28]
-quantile_score(levels, q, 1.0; reduce = identity)
+julia> levels = [0.1, 0.5, 0.9];
+
+julia> q = [-1.28, 0.0, 1.28];
+
+julia> quantile_score(levels, q, 1.0)
+0.252
+
+julia> quantile_score(levels, q, 1.0; reduce = identity)
+3-element Vector{Float64}:
+ 0.22800000000000004
+ 0.5
+ 0.027999999999999997
 ```
 """
 function quantile_score(
@@ -209,12 +212,15 @@ The empirical α-quantile `q̂` is computed from `dat`, and the score is
 
     score = ((y < q̂) - α) * (q̂ - y)
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(100)
-quantile_score(dat, 0.5; alpha = 0.9)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> quantile_score(dat, 0.5; alpha = 0.9)
+0.08099999999999999
 ```
 """
 function quantile_score(
@@ -258,11 +264,13 @@ This convention uses *coverage* (not alpha = 1 - coverage), matching
 `ints_quantiles` in `scores_quantiles.R`.  Lower values indicate better
 forecasts.
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-interval_score(-1.64, 1.64, 0.5, 0.9)
+```jldoctest
+julia> using ScoringRules
+
+julia> interval_score(-1.64, 1.64, 0.5, 0.9)
+3.2800000000000007
 ```
 """
 function interval_score(lower::Real, upper::Real, y::Real, level::Real)
@@ -289,12 +297,15 @@ called.  Mirrors `ints_sample` in `scores_quantiles.R`.
 # Returns
 A scalar `Float64` score.
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(100)
-interval_score(dat, 0.5; level = 0.9)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> interval_score(dat, 0.5; level = 0.9)
+2.910000000000001
 ```
 """
 function interval_score(
