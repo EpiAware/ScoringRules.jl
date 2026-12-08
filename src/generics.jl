@@ -153,7 +153,9 @@ const _GEV_SERIES_ATOL = 0.1
 # so a Float32 forecast keeps Float32 moments. Its Float64 coefficients and 30
 # terms cap it at Float64 accuracy, so a wider type such as BigFloat keeps the
 # gamma forms, whose cancellation it has the digits to absorb.
-_gev_series_type(ξ::Real) = typeof(float(primal(ξ)))
+# Narrower types than Float32 are widened to it: the later variance
+# coefficients exceed floatmax(Float16).
+_gev_series_type(ξ::Real) = promote_type(typeof(float(primal(ξ))), Float32)
 function _gev_use_series(ξ::Real)
     return abs(ξ) <= _GEV_SERIES_ATOL &&
         precision(_gev_series_type(ξ)) <= precision(Float64)

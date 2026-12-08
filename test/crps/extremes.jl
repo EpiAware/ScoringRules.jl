@@ -134,6 +134,14 @@ end
         @test dss(d32, 1.3f0) ≈ dss(GeneralizedExtremeValue(0.0, 1.0, Float64(ξ)), 1.3) rtol = 1.0e-5
     end
 
+    # A Float16 forecast is too narrow for the variance series, whose later
+    # coefficients exceed floatmax(Float16): the series runs in Float32.
+    for ξ in (Float16(0), Float16(0.01), Float16(-0.05))
+        d16 = GeneralizedExtremeValue(Float16(0), Float16(1), ξ)
+        @test isfinite(dss(d16, Float16(1.3)))
+        @test dss(d16, Float16(1.3)) ≈ dss(GeneralizedExtremeValue(0.0, 1.0, Float64(ξ)), 1.3) rtol = 1.0e-2
+    end
+
     # A BigFloat forecast keeps its own precision: against the 512-bit closed
     # forms, well past what a Float64 series could reach.
     setprecision(BigFloat, 256) do
