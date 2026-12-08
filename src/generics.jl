@@ -48,11 +48,13 @@ equal to the negative log-likelihood `-logpdf(d, y)` (or `-logpmf` for discrete
     binomial, binomial and hypergeometric.
   - `y`: scalar observation.
 
-# Example
+# Examples
 
-```@example
-using Distributions, ScoringRules
-logs(Normal(0, 1), 0.5)
+```jldoctest
+julia> using Distributions, ScoringRules
+
+julia> logs(Normal(0, 1), 0.5)
+1.0439385332046727
 ```
 """
 logs(d::_LogsForecast, y::Real) = -logpdf(d, y)
@@ -92,11 +94,13 @@ the `dss_*` functions in R scoringRules.
     and negative binomial.
   - `y`: scalar observation.
 
-# Example
+# Examples
 
-```@example
-using Distributions, ScoringRules
-dss(Normal(0, 1), 0.5)
+```jldoctest
+julia> using Distributions, ScoringRules
+
+julia> dss(Normal(0, 1), 0.5)
+0.25
 ```
 """
 function dss(d::_DssForecast, y::Real)
@@ -130,11 +134,13 @@ is better.
   - `mean`: forecast mean.
   - `var`: forecast variance.
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dss_moments(0.5, 0.0, 1.0)
+```jldoctest
+julia> using ScoringRules
+
+julia> dss_moments(0.5, 0.0, 1.0)
+0.25
 ```
 """
 dss_moments(y::Real, mean::Real, var::Real) = (y - mean)^2 / var + log(var)
@@ -162,11 +168,13 @@ mode. Lower is better.
     `DomainError`, where R returns `NaN` with a warning).
   - `skew`: forecast skewness.
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-ess_moments(0.5, 0.0, 1.0, 0.5)
+```jldoctest
+julia> using ScoringRules
+
+julia> ess_moments(0.5, 0.0, 1.0, 0.5)
+1.0
 ```
 """
 function ess_moments(y::Real, mean::Real, var::Real, skew::Real)
@@ -193,11 +201,13 @@ better.
   - `d`: forecast distribution.
   - `y`: scalar observation.
 
-# Example
+# Examples
 
-```@example
-using Distributions, ScoringRules
-crps(Normal(0, 1), 0.5)
+```jldoctest
+julia> using Distributions, ScoringRules
+
+julia> crps(Normal(0, 1), 0.5)
+0.3314035312548559
 ```
 """
 function crps end
