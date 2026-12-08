@@ -35,7 +35,7 @@ ScoringRules = {path = ".."}
 ADFixtures = {path = "../test/ADFixtures"}
 
 [compat]
-EpiAwarePackageTools = "=0.3.0, 0.4"
+EpiAwarePackageTools = "=0.3.0, 0.4, 0.5"
 CairoMakie = "0.15"
 Chairmarks = "1"
 DataFramesMeta = "0.15"
