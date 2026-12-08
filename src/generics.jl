@@ -145,6 +145,16 @@ const _ZETA_SERIES = ntuple(k -> zeta(k + 1), 30)   # ζ(2) … ζ(31)
 const _EULER_GAMMA = -digamma(1.0)
 const _GEV_SERIES_ATOL = 0.1
 
+# The series runs in the shape's own float type, seen through any AD wrapper,
+# so a Float32 forecast keeps Float32 moments. Its Float64 coefficients and 30
+# terms cap it at Float64 accuracy, so a wider type such as BigFloat keeps the
+# gamma forms, whose cancellation it has the digits to absorb.
+_gev_series_type(ξ::Real) = typeof(float(primal(ξ)))
+function _gev_use_series(ξ::Real)
+    return abs(ξ) <= _GEV_SERIES_ATOL &&
+        precision(_gev_series_type(ξ)) <= precision(Float64)
+end
+
 # `expm1(q)/q`, continued to 1 at q = 0. A Taylor polynomial near zero rather
 # than a branch on `q == 0`: under automatic differentiation a dual with zero
 # value and nonzero partial is not `iszero`, so the branch would divide 0/0.
@@ -156,10 +166,11 @@ end
 
 # `log Γ(1−ξ) / ξ  =  γ + Σ_{k≥2} ζ(k) ξ^{k−1} / k`.
 function _lgamma1m_over(ξ::Real)
-    acc = oftype(float(ξ), _EULER_GAMMA)
+    S = _gev_series_type(ξ)
+    acc = oftype(float(ξ), S(_EULER_GAMMA))
     pw = float(ξ)
     for k in 2:(length(_ZETA_SERIES) + 1)
-        acc += _ZETA_SERIES[k - 1] / k * pw
+        acc += S(_ZETA_SERIES[k - 1] / k) * pw
         pw *= ξ
     end
     return acc
@@ -168,10 +179,11 @@ end
 # `(log Γ(1−2ξ) − 2 log Γ(1−ξ)) / ξ²  =  Σ_{k≥2} ζ(k)(2^k − 2) ξ^{k−2} / k`.
 # The γξ terms cancel exactly, so the sum starts at k = 2.
 function _lgamma_gap_over(ξ::Real)
+    S = _gev_series_type(ξ)
     acc = zero(float(ξ))
     pw = one(float(ξ))
     for k in 2:(length(_ZETA_SERIES) + 1)
-        acc += _ZETA_SERIES[k - 1] * (exp2(k) - 2) / k * pw
+        acc += S(_ZETA_SERIES[k - 1] * (exp2(k) - 2) / k) * pw
         pw *= ξ
     end
     return acc
@@ -181,7 +193,7 @@ end
 # `μ + σ m expm1(ξm)/(ξm)` with `m = log Γ(1−ξ)/ξ`.
 function _forecast_mean(d::GeneralizedExtremeValue)
     ξ = d.ξ
-    abs(ξ) > _GEV_SERIES_ATOL && return mean(d)
+    _gev_use_series(ξ) || return mean(d)
     m = _lgamma1m_over(ξ)
     return d.μ + d.σ * m * _expm1_over(ξ * m)
 end
@@ -190,7 +202,7 @@ end
 # `v = (log Γ(1−2ξ) − 2 log Γ(1−ξ))/ξ²`.
 function _forecast_var(d::GeneralizedExtremeValue)
     ξ = d.ξ
-    abs(ξ) > _GEV_SERIES_ATOL && return var(d)
+    _gev_use_series(ξ) || return var(d)
     v = _lgamma_gap_over(ξ)
     return d.σ^2 * gamma(1 - ξ)^2 * v * _expm1_over(ξ^2 * v)
 end

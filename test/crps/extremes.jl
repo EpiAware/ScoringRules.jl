@@ -126,4 +126,25 @@ end
     @test d2m(0.0) ≈ d2m_ref rtol = 1.0e-12
     @test d2m(1.0e-300) ≈ d2m_ref rtol = 1.0e-12
     @test d2m(1.0e-17) ≈ d2m_ref rtol = 1.0e-12
+
+    # A Float32 forecast keeps Float32 moments, on either side of the cutoff.
+    for ξ in (0.01f0, -0.05f0, 0.3f0)
+        d32 = GeneralizedExtremeValue(0.0f0, 1.0f0, ξ)
+        @test dss(d32, 1.3f0) isa Float32
+        @test dss(d32, 1.3f0) ≈ dss(GeneralizedExtremeValue(0.0, 1.0, Float64(ξ)), 1.3) rtol = 1.0e-5
+    end
+
+    # A BigFloat forecast keeps its own precision: against the 512-bit closed
+    # forms, well past what a Float64 series could reach.
+    setprecision(BigFloat, 256) do
+        for ξ in (big"0.05", big"-0.1", big"1e-3")
+            dbig = GeneralizedExtremeValue(big"0.5", big"2.0", ξ)
+            mb, vb = setprecision(BigFloat, 512) do
+                g1, g2 = gamma(1 - big(ξ)), gamma(1 - 2big(ξ))
+                (big"0.5" + 2 * (g1 - 1) / big(ξ), 4 * (g2 - g1^2) / big(ξ)^2)
+            end
+            @test ScoringRules._forecast_mean(dbig) ≈ mb rtol = 1.0e-60
+            @test ScoringRules._forecast_var(dbig) ≈ vb rtol = 1.0e-60
+        end
+    end
 end

@@ -41,7 +41,7 @@ using Distributions: Distributions, Beta, Binomial, Censored, Continuous,
     scale, shape, truncated
 using SpecialFunctions: erfc, erfcinv, gamma, digamma, logbeta, zeta,
     besselix, expinti
-using EpiAwareADTools: cdf_ad_safe, ccdf_ad_safe
+using EpiAwareADTools: cdf_ad_safe, ccdf_ad_safe, primal
 using LogExpFunctions: log1pexp, logistic
 using HypergeometricFunctions: _₂F₁
 using Statistics: mean, var, std, quantile
