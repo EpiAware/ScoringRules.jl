@@ -1,37 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 231" width="200" height="231"
-     role="img" aria-label="ScoringRules.jl logo">
+<!-- ScoringRules.jl logo, in the EpiAware house style shared with
+     EpiAwarePackageTools.jl and ComposableRecurrences.jl: a faint slate
+     hexagon, the violet/sky/emerald palette, and a two-line system-ui
+     wordmark. Shows the CRPS geometry: a predictive CDF F(x) against the
+     observation step function 1{x >= y}, with the discrepancy area between
+     them shaded.
+     favicon.svg redraws the motif for 16 to 48 px and holds the command
+     that renders favicon.ico. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" role="img" aria-label="ScoringRules.jl logo">
   <title>ScoringRules.jl logo</title>
-  <!-- The CRPS picture (forecast CDF vs the observation's step function, the area
-       between them — the score itself — shaded) inside the Julia-package hexagon,
-       styled to match the EpiAware / epiforecasts ecosystem. The observation sits
-       at the centre so both halves of the CRPS area read equally: the region under
-       the CDF to its left, and over the CDF to its right. -->
+  <desc>A predictive cumulative distribution curve in violet and an observation step function in emerald with the shaded CRPS discrepancy area between them inside a slate hexagon.</desc>
   <defs>
-    <linearGradient id="crps" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#4063d8" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#389826" stop-opacity="0.5"/>
+    <linearGradient id="crps-area" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.28"/>
+      <stop offset="50%" stop-color="#0ea5e9" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0.28"/>
     </linearGradient>
   </defs>
 
-  <!-- hexagon frame -->
-  <path d="M100 3 L8 60.75 L8 170.25 L100 228 L192 170.25 L192 60.75 Z"
-        fill="#f7f7fb" stroke="#1a1a2e" stroke-width="5" stroke-linejoin="round"/>
+  <polygon points="200,30 364.5,125 364.5,315 200,410 35.5,315 35.5,125" fill="none" stroke="#71809a" stroke-width="3" stroke-linejoin="round" opacity="0.7"/>
 
-  <!-- CRPS area between the CDF and the step: under the CDF left of the
-       observation, over the CDF to its right -->
-  <path d="M50 172 C 115 172, 85 68, 150 68 L 100 68 L 100 172 Z"
-        fill="url(#crps)"/>
+  <!-- CRPS area between F(x) and 1{x >= y}: under F(x) for x < y, above F(x) for x >= y -->
+  <path d="M 96,255 C 165,255 235,115 304,115 L 200,115 L 200,255 Z" fill="url(#crps-area)" fill-rule="evenodd"/>
 
-  <!-- forecast CDF F(x): a symmetric S centred on the observation -->
-  <path d="M50 172 C 115 172, 85 68, 150 68"
-        fill="none" stroke="#4063d8" stroke-width="8"
-        stroke-linecap="round"/>
+  <!-- Observation step function 1{x >= y} -->
+  <path d="M 96,255 H 200 V 115 H 304" fill="none" stroke="#10b981" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
 
-  <!-- observation step function 1{x >= y} -->
-  <path d="M50 172 L 100 172 L 100 68 L 150 68"
-        fill="none" stroke="#cb3c33" stroke-width="6.5"
-        stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Predictive CDF F(x) -->
+  <path d="M 96,255 C 165,255 235,115 304,115" fill="none" stroke="#8b5cf6" stroke-width="6" stroke-linecap="round"/>
 
-  <!-- the observation y -->
-  <circle cx="100" cy="172" r="8" fill="#cb3c33" stroke="#f7f7fb" stroke-width="2.5"/>
+  <!-- Observation marker y -->
+  <circle cx="200" cy="255" r="7.5" fill="#0ea5e9"/>
+
+  <text x="200" y="335" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="600" fill="#71809a" text-anchor="middle">Scoring</text>
+  <text x="200" y="360" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="400" fill="#8090a6" text-anchor="middle">Rules.jl</text>
 </svg>
