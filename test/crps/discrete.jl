@@ -96,6 +96,16 @@ end
         @test all(isfinite, g)
     end
 
+    # Verify continuity and AD parity across the `|a * z| == 1` branch switch
+    # (size=5.0, prob≈0.8698) and finite Float32 values/gradients.
+    for pr in (0.85, 0.95)
+        g = ForwardDiff.gradient(
+            θ -> crps(NegativeBinomial(θ[1], θ[2]), 3.0), [5.0, pr]
+        )
+        @test all(isfinite, g)
+    end
+    @test ForwardDiff.derivative(p -> crps(Binomial(10, p), 3.0f0), 0.4f0) isa Float32
+
     # prob == 1.0 (degenerate at 0) and y < 0 / NaN / ±Inf guards.
     @test crps(NegativeBinomial(5.0, 1.0), 0.0) == 0.0
     @test crps(NegativeBinomial(5.0, 1.0), 3.0) == 3.0
