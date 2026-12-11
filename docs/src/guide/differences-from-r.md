@@ -47,10 +47,16 @@ The implementation avoids `Statistics.var` deliberately.
 
 The sample `crps` (`method = :edf`) and `dss` accept member weights `w`,
 matching R's `crps_sample` and `dss_sample`.
+Member weights are not supported for `method = :fair` and throw an `ArgumentError`.
 
 Across all sample scores, member weights must be finite, non-negative and sum
 to a positive value, otherwise an error is thrown. R also errors on missing,
 infinite and negative weights but returns `NaN` for an all-zero weight vector.
+
+## Fair ensemble scores
+
+Both sample `crps` and `es` accept `method = :fair` to compute the finite-ensemble unbiased estimators of Ferro (2014) and Krüger et al. (2021) for unweighted ensembles with at least two members (`m >= 2`).
+R's `scoringRules` v1.1.3 provides only the empirical (`:edf`) and kernel density (`:kde`) estimators, so `method = :fair` is an extension in ScoringRules.jl.
 
 ## Parameter conventions
 
