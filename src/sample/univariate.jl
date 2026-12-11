@@ -44,6 +44,12 @@ function _check_member_weights(dat::AbstractVector, w::AbstractVector)
     return nothing
 end
 
+# The ensemble's values in a one-based `Vector`. An ensemble is a set of values,
+# so one with offset axes scores as the plain vector of the same values; the
+# helpers that take a member's rank or a mixture component from its index, or
+# that call `Statistics.quantile` (which rejects offset axes), work on this copy.
+_plain_vector(x::AbstractVector) = copyto!(Vector{eltype(x)}(undef, length(x)), x)
+
 # Silverman's rule-of-thumb bandwidth, matching R's `bw.nrd`.
 # bw.nrd(x) = 1.06 * min(sd(x), IQR(x)/1.34) * n^(-1/5)
 # R's var() uses the (n − 1) denominator and quantile() uses type 7 (linear
@@ -53,7 +59,8 @@ function _bw_nrd(x::AbstractVector)
     n = length(x)
     n < 2 && error("need at least 2 data points for bandwidth estimation")
     s = std(x)                                   # n-1 denominator
-    q25, q75 = quantile(x, 0.25), quantile(x, 0.75)
+    xs = _plain_vector(x)
+    q25, q75 = quantile(xs, 0.25), quantile(xs, 0.75)
     h = (q75 - q25) / 1.34
     return 1.06 * min(s, h) * n^(-0.2)
 end
@@ -67,7 +74,7 @@ end
 function _crps_edf_unweighted(y::Real, dat::AbstractVector)
     n = length(dat)
     c1n = 1.0 / n
-    x = sort(dat)
+    x = sort!(_plain_vector(dat))
     s = 0.0
     @inbounds for i in eachindex(x)
         a = (i - 0.5) * c1n       # (i − 0.5) / n, i.e. seq(0.5/n, 1−0.5/n)
@@ -105,7 +112,7 @@ function _crps_kde(y::Real, dat::AbstractVector, bw::Union{Real, Nothing})
     n = length(dat)
     ww = fill(1.0 / n, n)
     sw = fill(bw_val, n)
-    return _crps_mixnorm(y, dat, sw, ww)
+    return _crps_mixnorm(y, _plain_vector(dat), sw, ww)
 end
 
 # ---------------------------------------------------------------------------
@@ -184,12 +191,15 @@ Lower is better.
 Ported from `crps_sample` / `crps_edf` / `crps_kdens` in R scoringRules
 (scores_sample_univ.R; mixn.cpp; Jordan, Krüger, Lerch, Allen).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(100)
-crps(dat, 0.5)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> crps(dat, 0.5)
+0.29375
 ```
 """
 function crps(
@@ -241,12 +251,15 @@ R's `bw.nrd`).  Lower is better.
 Ported from `logs_sample` / `lsmixnC` in R scoringRules (scores_sample_univ.R;
 mixn.cpp; Jordan, Krüger, Lerch, Allen).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(100)
-logs(dat, 0.5)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> logs(dat, 0.5)
+1.170691325014339
 ```
 """
 function logs(dat::AbstractVector{<:Real}, y::Real; bw = nothing)
@@ -304,12 +317,15 @@ R's `bw.nrd`).  Lower is better.
 Ported from `clogs_sample` in R scoringRules (scores_sample_univ_weighted.R;
 mixn.cpp; Jordan, Krüger, Lerch, Allen).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(100)
-clogs(dat, 0.5; a = 0.0, b = 1.0)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> clogs(dat, 0.5; a = 0.0, b = 1.0)
+1.170691325014339
 ```
 """
 function clogs(
@@ -384,12 +400,15 @@ Ported from `dss_sample` / `dss_edf` in R scoringRules (scores_sample_univ.R;
 Jordan, Krüger, Lerch, Allen), including the member-weight handling of
 `dss_edf`.
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(100)
-dss(dat, 0.5)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> dss(dat, 0.5)
+0.16335148021272383
 ```
 """
 function dss(dat::AbstractVector{<:Real}, y::Real; w = nothing)
