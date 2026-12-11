@@ -6,8 +6,8 @@
 # by Alexander I. Jordan, Fabian Krüger, Sebastian Lerch and Sam Allen.
 #
 # Module-level imports required (in addition to those already in ScoringRules.jl):
-#   using SpecialFunctions: besselix     (for Poisson)
-#   using HypergeometricFunctions: _₂F₁ (for NegativeBinomial; already imported)
+#   using SpecialFunctions: besselix       (for Poisson)
+#   using EpiAwareADTools: cdf_ad_safe, ccdf_ad_safe, primal
 
 # ── Poisson ────────────────────────────────────────────────────────────────
 # Formula from Jordan et al. (2019), translating crps_pois in scores_pois.R.
@@ -52,19 +52,108 @@ crps(d::Poisson, y::Real) = _crps_pois(y, d.λ)
 #   Distributions.NegativeBinomial(r, p): r = size (number of successes),
 #   p = prob (success probability); mean = r*(1-p)/p.
 #
-# The hypergeometric function call is `_₂F₁(size+1, 0.5, 2, -4*c2)`.
+# Fixed 64-point Gauss-Legendre nodes/weights on [0, 1] for the positive Euler
+# integral of `_₂F₁(a, 1/2; 2; z)` at `z <= 0`, avoiding `HypergeometricFunctions`
+# integer checks (`Int(Dual)`) and large-`a` cancellation.
+function _gauss_legendre_unit(n::Int)
+    x = Vector{Float64}(undef, n)
+    w = Vector{Float64}(undef, n)
+    m = (n + 1) ÷ 2
+    for i in 1:m
+        z = cos(pi * (i - 0.25) / (n + 0.5))
+        pp = 0.0
+        for _ in 1:20
+            p1, p2 = 1.0, 0.0
+            for j in 1:n
+                p3 = p2
+                p2 = p1
+                p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j
+            end
+            pp = n * (z * p1 - p2) / (z^2 - 1)
+            dz = p1 / pp
+            z -= dz
+            abs(dz) < 1.0e-15 && break
+        end
+        x[i] = 0.5 * (1 - z)
+        x[n + 1 - i] = 0.5 * (1 + z)
+        wi = 1.0 / ((1 - z^2) * pp^2)
+        w[i] = wi
+        w[n + 1 - i] = wi
+    end
+    return Tuple(x), Tuple(w)
+end
+
+const _GL_NODES_64, _GL_WEIGHTS_64 = _gauss_legendre_unit(64)
+
+# AD-safe `₂F₁(a, 1/2; 2; z)` for `a > 1`, `z <= 0`. Uses the Maclaurin series
+# only where `|z| <= 0.25 && |a * z| <= 1` (strictly decreasing positive/
+# alternating terms with `0.25^60 < 1e-36` across all `a > 1`); otherwise
+# evaluates the positive Euler integral under `t = sinh(α * s) / sqrt(-z)`
+# (`1 - z * t^2 = cosh^2(...)`) over the active support `[0, min(α, v_cap)]`.
+function _nbinom_2f1(a::Real, z::Real)
+    T = float(promote_type(typeof(a), typeof(z)))
+    ap = primal(a)
+    zp = primal(z)
+    if abs(zp) <= 0.25 && abs(ap * zp) <= 1.0
+        s = one(T)
+        term = one(T)
+        half = T(0.5)
+        two = T(2)
+        for n in 0:60
+            term *= (a + n) * (half + n) * z / ((two + n) * (n + 1))
+            s += term
+        end
+        return s
+    end
+    rnz = sqrt(-z)
+    alpha = asinh(rnz)
+    # Use the cancellation-free identity `1 - (sinh(v)/sinh(alpha))^2 =
+    # (sinh(alpha - v)/rnz) * (cosh(v) + coth(alpha)*sinh(v))` so `v` near
+    # `alpha` never rounds `1 - t^2` to `0.0f0` in `Float32` AD.
+    coth_alpha = sqrt(one(T) + inv(-z))
+    # Truncate smoothly where `cosh(v)^(1 - 2a) < 1e-20` when `a` is large;
+    # keep `(1 - u^2)` mapping whenever integrating all the way to `alpha`.
+    v_cap = acosh(exp(46.0 / max(1.0, 2 * Float64(ap) - 1)))
+    alphap = asinh(sqrt(float(max(zero(zp), -zp))))
+    acc = zero(T)
+    if v_cap < Float64(alphap)
+        vmax = T(v_cap)
+        for i in 1:64
+            v = vmax * T(_GL_NODES_64[i])
+            dv = alpha - v
+            root_factor = sqrt((sinh(dv) / rnz) * (cosh(v) + coth_alpha * sinh(v)))
+            acc += T(_GL_WEIGHTS_64[i]) * root_factor * exp((1 - 2 * a) * log(cosh(v)))
+        end
+        return (T(4) / T(pi)) * (vmax / rnz) * acc
+    end
+    for i in 1:64
+        u = T(_GL_NODES_64[i])
+        dv = alpha * u^2
+        v = alpha - dv
+        root_factor = sqrt((sinh(dv) / rnz) * (cosh(v) + coth_alpha * sinh(v)))
+        acc += T(_GL_WEIGHTS_64[i]) * root_factor *
+            exp((1 - 2 * a) * log(cosh(v))) * (2 * u)
+    end
+    return (T(4) / T(pi)) * (alpha / rnz) * acc
+end
+
 """
 CRPS of a `NegativeBinomial(size, prob)` forecast, in closed form.
+
+Both incomplete-beta CDF evaluations route through `EpiAwareADTools.cdf_ad_safe`
+and the hypergeometric term uses `_nbinom_2f1` so `size` and `prob` differentiate
+cleanly across all supported AD backends.
 """
 function _crps_nbinom(y::Real, size::Real, prob::Real)
-    c1 = y * (2 * cdf(NegativeBinomial(size, prob), y) - 1)
+    T = float(promote_type(typeof(y), typeof(size), typeof(prob)))
+    isnan(y) && return (y + size + prob) * convert(T, NaN)
+    isinf(y) && return abs(y - size * (1 - prob) / prob)
+    k = floor(primal(y))
+    cdf1 = k < 0 ? zero(T) : convert(T, cdf_ad_safe(Beta(size, k + 1), prob))
+    cdf2 = k < 1 ? zero(T) : convert(T, cdf_ad_safe(Beta(size + 1, k), prob))
+    c1 = y * (2 * cdf1 - 1)
     c2 = (1 - prob) / prob^2
-    # pnbinom(y-1, size+1, prob) is the CDF of NB(size+1, prob) at y-1
-    c3 = (
-        prob * (2 * cdf(NegativeBinomial(size + 1, prob), y - 1) - 1)
-            +
-            _₂F₁(size + 1, 0.5, 2.0, -4 * c2)
-    )
+    c3 = prob * (2 * cdf2 - 1) + _nbinom_2f1(size + 1, -4 * c2)
     return c1 - size * c2 * c3
 end
 
@@ -73,17 +162,22 @@ crps(d::NegativeBinomial, y::Real) = _crps_nbinom(y, d.r, d.p)
 # ── Binomial ───────────────────────────────────────────────────────────────
 # Finite sum over the full support {0, …, n}, translating crps_binom in
 # scores_binom.R.  The formula `2 * Σ w*(𝟙{y < x} - a)*(x - y)` with
-# `a = F(x) - 0.5*w` is the energy-score representation for a finite
-# discrete distribution.
+# `a = F(x) - 0.5*w` accumulates the CDF in one O(n) pass.
 """
 CRPS of a `Binomial(n, p)` forecast, via finite sum over the support.
 """
 function _crps_binom(y::Real, size::Integer, prob::Real)
-    s = 0.0
+    T = float(promote_type(typeof(y), typeof(prob)))
+    isnan(y) && return (y + prob) * convert(T, NaN)
+    isinf(y) && return abs(y - size * prob)
+    s = zero(T)
+    F = zero(T)
+    d = Binomial(size, prob; check_args = false)
     for x in 0:size
-        w = pdf(Binomial(size, prob), x)
-        a = cdf(Binomial(size, prob), x) - 0.5 * w
-        s += w * ((y < x ? 1.0 : 0.0) - a) * (x - y)
+        w = convert(T, pdf(d, x))
+        F += w
+        a = F - w / 2
+        s += w * ((y < x ? one(T) : zero(T)) - a) * (x - y)
     end
     return 2 * s
 end
@@ -107,15 +201,20 @@ Here `m` = number of white balls, `n` = number of black balls, `k` = draws
 (matching R's `phyper` / `crps_hyper` convention).
 """
 function _crps_hyper(y::Real, m::Integer, n::Integer, k::Integer)
+    T = float(typeof(y))
+    isnan(y) && return y * convert(T, NaN)
+    isinf(y) && return abs(y - T(k * m) / (m + n))
     # Distributions.Hypergeometric(s, f, n_draws): s=white, f=black, n_draws=k
     d = Hypergeometric(m, n, k)
     xlo = max(0, k - n)
     xhi = min(k, m)
-    s = 0.0
+    s = zero(T)
+    F = zero(T)
     for x in xlo:xhi
-        w = pdf(d, x)
-        a = cdf(d, x) - 0.5 * w
-        s += w * ((y < x ? 1.0 : 0.0) - a) * (x - y)
+        w = convert(T, pdf(d, x))
+        F += w
+        a = F - w / 2
+        s += w * ((y < x ? one(T) : zero(T)) - a) * (x - y)
     end
     return 2 * s
 end
