@@ -102,22 +102,41 @@ function _esC_xx(X::AbstractMatrix, w::AbstractVector)
 end
 
 """
-    es(X, y; w=nothing)
+    es(X, y; method=:edf, w=nothing)
 
 Energy score of the ensemble forecast `X` (a `d × m` matrix, each column one
-member) at the `d`-dimensional observation `y`:
+member) at the `d`-dimensional observation `y`.
 
-```math
-\\mathrm{ES} = \\sum_i w_i \\|X_i - y\\| - \\tfrac{1}{2} \\sum_{i,j} w_i w_j \\|X_i - X_j\\|
-```
+Two methods are available via `method`:
 
-Optional per-member weights `w` (length `m`); they are normalised to sum to one
-internally. If `w` is `nothing`, uniform weights are used. Lower is better.
+  - `:edf` (default) — empirical energy score:
+
+    ```math
+    \\mathrm{ES} = \\sum_i w_i \\|X_i - y\\| - \\tfrac{1}{2} \\sum_{i,j} w_i w_j \\|X_i - X_j\\|
+    ```
+
+    Optional per-member weights `w` (length `m`) are normalised to sum to one
+    internally; if `w` is `nothing`, uniform weights `1 / m` are used.
+
+  - `:fair` — fair (finite-ensemble unbiased) energy score of Ferro (2014):
+
+    ```math
+    \\mathrm{ES}_{\\mathrm{fair}} =
+      \\frac{1}{m} \\sum_{i=1}^{m} \\|X_i - y\\|
+      - \\frac{1}{2 m (m - 1)} \\sum_{i \\neq j} \\|X_i - X_j\\|
+    ```
+
+    Requires at least two exchangeable ensemble members (`m >= 2`) and
+    unweighted draws (`w = nothing`).
+
+Lower is better.
 
 # Provenance
 
-Ported from `es_sample` in R scoringRules (scores_sample_multiv.R; procs_es.cpp;
-Jordan, Krüger, Lerch, Allen). Gneiting et al. (2008), TEST 17, 211–235.
+`:edf` is ported from `es_sample` in R scoringRules (scores_sample_multiv.R;
+procs_es.cpp; Jordan, Krüger, Lerch, Allen); Gneiting et al. (2008), TEST 17,
+211–235. `:fair` extends R scoringRules following Ferro (2014), QJRMS 140,
+1917–1923.
 
 # Examples
 
@@ -130,12 +149,32 @@ julia> y = [0.0, 0.0];
 
 julia> es(X, y)
 0.36836622433718713
+
+julia> es(X, y; method = :fair)
+0.20637934161409788
 ```
 """
-function es(X::AbstractMatrix, y::AbstractVector; w = nothing)
+function es(
+        X::AbstractMatrix, y::AbstractVector;
+        method::Symbol = :edf, w = nothing
+    )
     _check_multiv(X, y)
-    wv = _w_helper(X, w)
-    return _esC_xy(y, X, wv) - 0.5 * _esC_xx(X, wv)
+    if method === :edf
+        wv = _w_helper(X, w)
+        return _esC_xy(y, X, wv) - 0.5 * _esC_xx(X, wv)
+    elseif method === :fair
+        w === nothing || throw(
+            ArgumentError("member weights `w` are not supported for method = :fair")
+        )
+        m = size(X, 2)
+        m >= 2 || throw(
+            ArgumentError("method = :fair requires at least 2 ensemble members, got $m")
+        )
+        wv = _w_helper(X, nothing)
+        return _esC_xy(y, X, wv) - (m / (2 * (m - 1))) * _esC_xx(X, wv)
+    else
+        throw(ArgumentError("method must be :edf or :fair, got :$method"))
+    end
 end
 
 # ---------------------------------------------------------------------------
