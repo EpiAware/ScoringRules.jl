@@ -78,3 +78,40 @@ end
     @test crps(Poisson(3.0), 2.5) ≈ 0.46493408896051547 rtol = 1.0e-14
     @test crps(Poisson(50.0), -1.0) ≈ 47.015573383788656 rtol = 1.0e-14
 end
+
+@testitem "NegativeBinomial and Binomial CRPS are AD-safe and handle boundaries" tags = [:crps] begin
+    using ScoringRules
+    using Distributions
+    using ForwardDiff
+
+    # NegativeBinomial AD (integer size triggers _₂F₁ Int(Dual) bugs, large size
+    # exposes series cancellation or NaN in HypergeometricFunctions).
+    for (sz, pr) in ((5.0, 0.4), (5.3, 0.4), (50.0, 0.9), (200.0, 0.05), (200.0, 0.9))
+        v = crps(NegativeBinomial(sz, pr), 3.0)
+        @test isfinite(v) && v >= 0.0
+        g = ForwardDiff.gradient(
+            θ -> sum(y -> crps(NegativeBinomial(θ[1], θ[2]), y), (-1.5, 0.0, 3.0, 8.2)),
+            [sz, pr]
+        )
+        @test all(isfinite, g)
+    end
+
+    # prob == 1.0 (degenerate at 0) and y < 0 / NaN / ±Inf guards.
+    @test crps(NegativeBinomial(5.0, 1.0), 0.0) == 0.0
+    @test crps(NegativeBinomial(5.0, 1.0), 3.0) == 3.0
+    @test crps(NegativeBinomial(5.0, 1.0), -2.0) == 2.0
+    @test isnan(crps(NegativeBinomial(5.0, 0.4), NaN))
+    @test crps(NegativeBinomial(5.0, 0.4), Inf) == Inf
+    @test crps(NegativeBinomial(5.0, 0.4), -Inf) == Inf
+    @test isnan(ForwardDiff.derivative(p -> crps(NegativeBinomial(5.0, p), NaN), 0.4))
+    @test ForwardDiff.derivative(p -> crps(NegativeBinomial(5.0, p), Inf), 0.4) > 0
+
+    # Binomial AD + Float32 preservation + boundary guards.
+    @test crps(Binomial(10, 0.4f0), 3.0f0) isa Float32
+    @test crps(NegativeBinomial(5.0f0, 0.4f0), 3.0f0) isa Float32
+    @test crps(Hypergeometric(5, 7, 4), 2.0f0) isa Float32
+    @test isnan(crps(Binomial(10, 0.4), NaN))
+    @test crps(Binomial(10, 0.4), Inf) == Inf
+    @test crps(Binomial(10, 0.4), -Inf) == Inf
+    @test isfinite(ForwardDiff.derivative(p -> crps(Binomial(10, p), 3.0), 0.4))
+end
