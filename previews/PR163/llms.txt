@@ -1,0 +1,75 @@
+# ScoringRules.jl
+
+> Proper scoring rules for evaluating probabilistic forecasts in Julia.
+
+Base URL: https://epiaware.org/ScoringRules.jl/previews/PR163/
+
+Repository: https://github.com/EpiAware/ScoringRules.jl. Load only the individual `.md` pages needed for your task, or query live installed docstrings with `@doc ScoringRules.<symbol>`.
+
+### Public API
+
+Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc ScoringRules.<symbol>`.
+
+- `BoundaryMass`: A continuous forecast distribution `dist` truncated to the interval `[lower, upper]`, with free point masses `lmass` at `lower` and `umass` at `upper`; the interior carries the remaining probability `1 - lmass - umass`.
+- `LogLaplace`: The log-Laplace distribution: `X ~ LogLaplace(μ, σ)` iff `log(X) ~ Laplace(μ, σ)`, with `μ` the location and `σ > 0` the scale, both on the log scale.
+- `TwoPieceExponential`: The two-piece (double / asymmetric) exponential distribution: back-to-back exponential tails with scale `scale1` below `location` and `scale2` above it.
+- `TwoPieceNormal`: The two-piece (split) normal distribution: a normal density with scale `scale1` below `location` and `scale2` above it, renormalised to a proper density.
+- `chaining_function`: Build a smooth chaining function for the threshold-weighted scores (`twcrps`, `twes`, `twvs`, `twmmds`), the counterpart of `get_weight_func(..., weight = FALSE)` in R scoringRules.
+- `clogs`: Censored likelihood score (`cens = true`, the default) or conditional likelihood score (`cens = false`) of an ensemble forecast `dat` at observation `y`, emphasising the window `(a, b)` (Diks, Panchenko & van Dijk 2011).
+- `crps`: Continuous ranked probability score of the forecast distribution `d` at the observation `y`,
+- `dss`: Dawid–Sebastiani score of the forecast distribution `d` at the observation `y`,
+- `dss_moments`: Dawid–Sebastiani score from a moment forecast given directly as its `mean` and `var`iance, without constructing a distribution.
+- `es`: Energy score of the ensemble forecast `X` (a `d × m` matrix, each column one member) at the `d`-dimensional observation `y`:
+- `ess_moments`: Error-spread score (Christensen, Moroz and Palmer 2015) from a moment forecast given directly as its `mean`, `var`iance and `skew`ness,
+- `interval_score`: Interval score (Gneiting & Raftery 2007) for a central prediction interval at nominal coverage `level` (e.g.
+- `logs`: Logarithmic score of the forecast distribution `d` at the observation `y`, equal to the negative log-likelihood `-logpdf(d, y)` (or `-logpmf` for discrete `d`).
+- `mmds`: Maximum-mean-discrepancy score (Gaussian kernel with σ = 1) of the ensemble forecast `X` (a `d × m` matrix) at the `d`-dimensional observation `y`:
+- `owcrps`: Outcome-weighted CRPS of the ensemble `dat` at observation `y`, emphasising outcomes in the interval (a, b).
+- `owes`: Outcome-weighted energy score of the ensemble `X` (a `d × m` matrix) at the `d`-dimensional observation `y`.
+- `owmmds`: Outcome-weighted MMD score (Gaussian kernel, σ = 1) of the ensemble `X` (a `d × m` matrix) at the `d`-dimensional observation `y`.
+- `owvs`: Outcome-weighted variogram score of order `p` of the ensemble `X` (a `d × m` matrix) at the `d`-dimensional observation `y`.
+- `quantile_score`: Quantile score (pinball loss) for a vector of quantile levels and the corresponding quantile forecasts, evaluated at observation `y`.
+- `rps`: Ranked Probability Score (RPS; Epstein 1969) for a categorical / ordinal forecast.
+- `twcrps`: Threshold-weighted CRPS of the ensemble `dat` (a vector of m simulation draws) at observation `y`, emphasising outcomes in the interval (a, b).
+- `twes`: Threshold-weighted energy score of the ensemble `X` (a `d × m` matrix, each column one member) at the `d`-dimensional observation `y`.
+- `twmmds`: Threshold-weighted MMD score (Gaussian kernel, σ = 1) of the ensemble `X` (a `d × m` matrix) at the `d`-dimensional observation `y`.
+- `twvs`: Threshold-weighted variogram score of order `p` of the ensemble `X` (a `d × m` matrix) at the `d`-dimensional observation `y`.
+- `vs`: Variogram score of order `p` of the ensemble forecast `X` (a `d × m` matrix) at the `d`-dimensional observation `y`:
+- `weight_function`: Build a smooth weight function for the outcome-weighted scores (`owcrps`, `owes`, `owvs`, `owmmds`), the counterpart of `get_weight_func(..., weight = TRUE)` in R scoringRules.
+
+## Overview
+
+- [Home](index.md): Proper scoring rules for evaluating probabilistic forecasts in Julia.
+- [Release notes](release-notes.md): Every release of this package is published as a GitHub release.
+
+## Tutorials
+
+- [Overview](tutorials/index.md): ScoringRules.jl evaluates probabilistic forecasts using proper scoring rules.
+- [Evaluating forecasts end-to-end](tutorials/getting-started/evaluating-forecasts.md): This tutorial walks a full forecast-evaluation workflow: score a single parametric forecast, score an ensemble (sample) forecast, compare two competing forecasters, move to a multivariate outcome, and finish by emphasising particular outcomes with weighted scores.
+
+## How-to guides
+
+- [Forecast input modes](how-to/input-modes.md): ScoringRules.jl accepts four kinds of forecast input.
+
+## Explanation
+
+- [Differences from R](explanation/differences-from-r.md): ScoringRules.jl is a port of the R package [`scoringRules`](https://github.com/FK83/scoringRules) (version 1.1.3).
+- [Validation against R](explanation/validation-against-r.md): ScoringRules.jl is a port of the R `scoringRules` package, so its numbers should match the original.
+
+## Reference
+
+- [Public API](lib/public.md): Full public API reference for ScoringRules.jl.
+- [Internal API](lib/internals.md): Internal implementation documentation for ScoringRules.jl.
+- [Scoring rules reference](reference/scoring-rules-reference.md): This page covers the multivariate ensemble scores, the weighted (threshold- and outcome-weighted) extensions, the censored and conditional likelihood scores, the quantile and interval scores, and the ranked probability score.
+- [Supported distributions](reference/distributions.md): ScoringRules.jl dispatches on [Distributions.jl](https://github.com/JuliaStats/Distributions.jl) types.
+
+## Benchmarks
+
+- [AD comparison](benchmarks/ad-comparison.md): _This tutorial is not yet available._
+
+## Development
+
+- [Overview](developer/index.md): This page is for anyone working on `ScoringRules` itself.
+- [Contributing](developer/contributing.md): This page is for anyone opening an issue or pull request on `ScoringRules`.
+- [Release process](developer/release-process.md): This page is for maintainers releasing a new version of `ScoringRules`.
+
