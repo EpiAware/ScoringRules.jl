@@ -259,13 +259,17 @@ logistic shapes take scalar parameters only.
 The paired [`chaining_function`](@ref) gives the chaining function the
 threshold-weighted scores need for the same weight.
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(500)
-w = weight_function(:norm_cdf; mu = 1.0, sigma = 0.5)
-owcrps(dat, 0.5; weight_func = w)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> w = weight_function(:norm_cdf; mu = 1.0, sigma = 0.5);
+
+julia> owcrps(dat, 0.5; weight_func = w)
+0.09280520955407676
 ```
 """
 function weight_function(name::Symbol; mu = 0.0, sigma = 1.0)
@@ -307,13 +311,17 @@ Being the antiderivative is what makes the threshold-weighted score a proper
 scoring rule for that weight. With length-`d` `mu` and `sigma` the function
 applies element-wise to a `d`-dimensional forecast.
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(500)
-v = chaining_function(:norm_cdf; mu = 1.0, sigma = 0.5)
-twcrps(dat, 0.5; chain_func = v)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> v = chaining_function(:norm_cdf; mu = 1.0, sigma = 0.5);
+
+julia> twcrps(dat, 0.5; chain_func = v)
+0.037098512488276544
 ```
 """
 function chaining_function(name::Symbol; mu = 0.0, sigma = 1.0)

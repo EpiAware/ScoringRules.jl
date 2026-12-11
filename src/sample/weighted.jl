@@ -70,12 +70,15 @@ Lower is better.
 Ported from `twcrps_sample` in R scoringRules (scores_sample_univ_weighted.R;
 Allen 2024, JSS 110(8)).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(100)
-twcrps(dat, 0.5; a = 0.0, b = 1.0)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> twcrps(dat, 0.5; a = 0.0, b = 1.0)
+0.1859375
 ```
 """
 function twcrps(
@@ -142,12 +145,15 @@ Lower is better.
 Ported from `owcrps_sample` in R scoringRules (scores_sample_univ_weighted.R;
 Allen 2024, JSS 110(8)).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(100)
-owcrps(dat, 0.5; a = 0.0, b = 1.0)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> owcrps(dat, 0.5; a = 0.0, b = 1.0)
+0.07499999999999998
 ```
 """
 function owcrps(
@@ -169,7 +175,8 @@ function owcrps(
     # combination reach the NaN return below rather than becoming a NaN vector
     # (normalising an all-zero member-weight vector divides by zero).
     if w === nothing
-        w_mem = ones(length(dat))
+        # A scalar, so the combined weights below keep the ensemble's axes.
+        w_mem = 1.0
     else
         length(w) == length(dat) || throw(
             DimensionMismatch(
@@ -250,13 +257,17 @@ Lower is better.
 Ported from `twes_sample` in R scoringRules (scores_sample_multiv_weighted.R;
 Allen 2024, JSS 110(8)).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-X = randn(2, 50)
-y = [0.0, 0.0]
-twes(X, y; a = -1.0, b = 1.0)
+```jldoctest
+julia> using ScoringRules
+
+julia> X = [-1.2 -0.5 0.1 0.6 1.3; -0.8 0.2 -0.3 0.9 1.1];
+
+julia> y = [0.0, 0.0];
+
+julia> twes(X, y; a = -1.0, b = 1.0)
+0.34905353813435014
 ```
 """
 function twes(
@@ -305,13 +316,17 @@ Returns `NaN` when all combined weights are zero.  A custom `weight_func`
 Ported from `owes_sample` in R scoringRules (scores_sample_multiv_weighted.R;
 Allen 2024, JSS 110(8)).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-X = randn(2, 50)
-y = [0.0, 0.0]
-owes(X, y; a = -1.0, b = 1.0)
+```jldoctest
+julia> using ScoringRules
+
+julia> X = [-1.2 -0.5 0.1 0.6 1.3; -0.8 0.2 -0.3 0.9 1.1];
+
+julia> y = [0.0, 0.0];
+
+julia> owes(X, y; a = -1.0, b = 1.0)
+0.26937371549747335
 ```
 """
 function owes(
@@ -358,13 +373,17 @@ both are honoured together.  See `twes` for the conventions on `a`, `b`, and
 Ported from `twvs_sample` in R scoringRules (scores_sample_multiv_weighted.R;
 Allen 2024, JSS 110(8)).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-X = randn(2, 50)
-y = [0.0, 0.0]
-twvs(X, y; a = -1.0, b = 1.0)
+```jldoctest
+julia> using ScoringRules
+
+julia> X = [-1.2 -0.5 0.1 0.6 1.3; -0.8 0.2 -0.3 0.9 1.1];
+
+julia> y = [0.0, 0.0];
+
+julia> twvs(X, y; a = -1.0, b = 1.0)
+0.4857240669844175
 ```
 """
 function twvs(
@@ -413,13 +432,17 @@ better.
 Ported from `owvs_sample` in R scoringRules (scores_sample_multiv_weighted.R;
 Allen 2024, JSS 110(8)).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-X = randn(2, 50)
-y = [0.0, 0.0]
-owvs(X, y; a = -1.0, b = 1.0)
+```jldoctest
+julia> using ScoringRules
+
+julia> X = [-1.2 -0.5 0.1 0.6 1.3; -0.8 0.2 -0.3 0.9 1.1];
+
+julia> y = [0.0, 0.0];
+
+julia> owvs(X, y; a = -1.0, b = 1.0)
+0.9039191080987902
 ```
 """
 function owvs(
@@ -466,13 +489,17 @@ conventions on `a`, `b`, and `chain_func`.  Lower is better.
 Ported from `twmmds_sample` in R scoringRules (scores_sample_multiv_weighted.R;
 Allen 2024, JSS 110(8)).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-X = randn(2, 50)
-y = [0.0, 0.0]
-twmmds(X, y; a = -1.0, b = 1.0)
+```jldoctest
+julia> using ScoringRules
+
+julia> X = [-1.2 -0.5 0.1 0.6 1.3; -0.8 0.2 -0.3 0.9 1.1];
+
+julia> y = [0.0, 0.0];
+
+julia> twmmds(X, y; a = -1.0, b = 1.0)
+-0.37055941021267585
 ```
 """
 function twmmds(
@@ -516,13 +543,17 @@ See `owes` for conventions on `a`, `b`, and `weight_func`.  Lower is better.
 Ported from `owmmds_sample` in R scoringRules (scores_sample_multiv_weighted.R;
 Allen 2024, JSS 110(8)).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-X = randn(2, 50)
-y = [0.0, 0.0]
-owmmds(X, y; a = -1.0, b = 1.0)
+```jldoctest
+julia> using ScoringRules
+
+julia> X = [-1.2 -0.5 0.1 0.6 1.3; -0.8 0.2 -0.3 0.9 1.1];
+
+julia> y = [0.0, 0.0];
+
+julia> owmmds(X, y; a = -1.0, b = 1.0)
+-0.447330785968866
 ```
 """
 function owmmds(
