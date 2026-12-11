@@ -1,6 +1,6 @@
 #src Package-owned light tutorial. Runs in-process as Documenter `@example`
 #src blocks, so keep the data small and the code cheap. Registered in
-#src docs/docs_config.jl under LIGHT_TUTORIALS and in docs/pages.jl.
+#src docs/docs_config.jl under LIGHT_TUTORIALS and TUTORIALS.
 
 md"""
 # [Evaluating forecasts end-to-end](@id evaluating-forecasts)
