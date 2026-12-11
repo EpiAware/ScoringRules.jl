@@ -141,3 +141,119 @@ end
         @test_throws ArgumentError mmds(X, y; w = fill(-1.0, m))
     end
 end
+
+@testitem "fair energy score" tags = [:sample] begin
+    using ScoringRules
+    using Distributions: Normal
+    using ForwardDiff: gradient
+    using Random: MersenneTwister
+
+    euclid(a, b) = sqrt(sum(abs2, a .- b))
+
+    function es_fair_bruteforce(X::AbstractMatrix, y::AbstractVector)
+        m = size(X, 2)
+        term1 = sum(i -> euclid(view(X, :, i), y), 1:m) / m
+        pair_sum = 0.0
+        for i in 1:m, j in 1:m
+            i == j && continue
+            pair_sum += euclid(view(X, :, i), view(X, :, j))
+        end
+        return term1 - pair_sum / (2 * m * (m - 1))
+    end
+
+    @testset "matches O(m^2) pairwise definition" begin
+        rng = MersenneTwister(20260404)
+        for d in (1, 2, 4), m in (2, 3, 5, 20)
+            X = randn(rng, d, m)
+            y = randn(rng, d)
+            @test es(X, y; method = :fair) ≈ es_fair_bruteforce(X, y) atol = 1.0e-12 rtol = 1.0e-12
+        end
+        # Tied columns and constant ensemble.
+        X_tied = [1.0 1.0 3.0; 2.0 2.0 0.0]
+        y2 = [0.5, 1.0]
+        @test es(X_tied, y2; method = :fair) ≈ es_fair_bruteforce(X_tied, y2) atol = 1.0e-12
+        X_const = repeat([1.0, -2.0], 1, 4)
+        @test es(X_const, y2; method = :fair) ≈ es(X_const, y2; method = :edf) atol = 1.0e-12
+    end
+
+    @testset "1D equivalence with fair crps" begin
+        rng = MersenneTwister(20260405)
+        for m in (2, 5, 25)
+            dat = randn(rng, m)
+            y = 0.25
+            @test es(permutedims(dat), [y]; method = :fair) ≈
+                crps(dat, y; method = :fair) atol = 1.0e-12 rtol = 1.0e-12
+        end
+    end
+
+    @testset "algebraic relation to EDF" begin
+        rng = MersenneTwister(20260406)
+        for m in (2, 5, 15)
+            X = randn(rng, 3, m)
+            y = [0.1, -0.2, 0.3]
+            s_edf = es(X, y; method = :edf)
+            s_fair = es(X, y; method = :fair)
+            @test s_edf == es(X, y)
+            mean_xy = sum(i -> euclid(view(X, :, i), y), 1:m) / m
+            @test s_edf - s_fair ≈ (mean_xy - s_edf) / (m - 1) atol = 1.0e-12 rtol = 1.0e-12
+            @test s_fair < s_edf
+        end
+    end
+
+    @testset "shift invariance and numeric types" begin
+        X = [-1.2 -0.5 0.1 0.6 1.3; -0.8 0.2 -0.3 0.9 1.1]
+        y = [0.0, 0.0]
+        base = es(X, y; method = :fair)
+        shift = 1.0e9
+        @test es(X .+ shift, y .+ shift; method = :fair) ≈ base atol = 1.0e-6 rtol = 1.0e-6
+        @test es(Float32.(X), Float32.(y); method = :fair) ≈ base rtol = 1.0e-6
+        @test es([1 2 4; 3 1 5], [2, 2]; method = :fair) ≈
+            es([1.0 2.0 4.0; 3.0 1.0 5.0], [2.0, 2.0]; method = :fair) atol = 1.0e-12
+    end
+
+    @testset "unbiasedness for small ensembles" begin
+        rng = MersenneTwister(20260407)
+        dist = Normal(1.5, 2.0)
+        y = 2.0
+        truth = crps(dist, y)
+        m = 5
+        n_rep = 10_000
+        fair_vals = Vector{Float64}(undef, n_rep)
+        edf_vals = Vector{Float64}(undef, n_rep)
+        for r in 1:n_rep
+            X = 1.5 .+ 2.0 .* randn(rng, 1, m)
+            fair_vals[r] = es(X, [y]; method = :fair)
+            edf_vals[r] = es(X, [y]; method = :edf)
+        end
+        mean_fair = sum(fair_vals) / n_rep
+        se_fair = sqrt(sum(v -> abs2(v - mean_fair), fair_vals) / (n_rep - 1) / n_rep)
+        mean_edf = sum(edf_vals) / n_rep
+        se_edf = sqrt(sum(v -> abs2(v - mean_edf), edf_vals) / (n_rep - 1) / n_rep)
+        @test abs(mean_fair - truth) < 3 * se_fair
+        @test mean_edf - truth > 10 * se_edf
+    end
+
+    @testset "input validation" begin
+        X = [-1.2 -0.5 0.1; -0.8 0.2 -0.3]
+        y = [0.0, 0.0]
+        @test_throws ArgumentError es(X, y; method = :unknown)
+        @test_throws ArgumentError es(zeros(2, 0), y; method = :fair)
+        @test_throws ArgumentError es(zeros(2, 1), y; method = :fair)
+        @test_throws ArgumentError es(X, y; method = :fair, w = [1.0, 1.0, 1.0])
+        @test_throws DimensionMismatch es(X, [0.0]; method = :fair)
+    end
+
+    @testset "ForwardDiff gradients" begin
+        x0 = [-1.2, -0.8, -0.5, 0.2, 0.6, 0.9]
+        y = [0.0, 0.0]
+        f = x -> es(reshape(x, 2, 3), y; method = :fair)
+        g = gradient(f, x0)
+        h = 1.0e-6
+        fd = [
+            (f(x0 .+ h .* (1:6 .== i)) - f(x0 .- h .* (1:6 .== i))) / (2 * h)
+                for i in 1:6
+        ]
+        @test all(isfinite, g)
+        @test g ≈ fd atol = 1.0e-6 rtol = 1.0e-6
+    end
+end
