@@ -2,6 +2,7 @@
 
 - `crps(::Poisson, y)` returns `NaN` for a `NaN` observation, `Inf` for an infinite one and a finite score for an observation beyond the range of `Int`, as R's `crps_pois` does. It used to throw.
 - `crps(dat, y; bw)` warns that `bw` is ignored when the method is `:edf`, as R's `crps_sample` does.
+- The Poisson `crps` no longer throws an `AmosException` beyond `λ ≈ 5e8` and is accurate for large means.
 
 ## 1.0.0
 
@@ -18,8 +19,6 @@ Lerch and Allen). See the README for attribution and provenance.
   uniform, log-normal, log-logistic, log-Laplace, GEV, GPD, two-piece normal,
   two-piece exponential and mixture-of-normals families, and for the Poisson,
   negative binomial, binomial and hypergeometric discrete families.
-- The Poisson `crps` no longer throws an `AmosException` beyond `λ ≈ 5e8`
-  and is accurate for large means.
 - `LogLaplace`, `TwoPieceNormal` and `TwoPieceExponential` distribution types
   (the log-logistic uses `Distributions.LogLogistic`).
 - `BoundaryMass(dist; lower, upper, lmass, umass)` distribution wrapper for
