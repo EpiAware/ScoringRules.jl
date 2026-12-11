@@ -96,13 +96,43 @@ end
         @test all(isfinite, g)
     end
 
-    # Verify continuity and AD parity across the `|a * z| == 1` branch switch
-    # (size=5.0, prob≈0.8698) and finite Float32 values/gradients.
-    for pr in (0.85, 0.95)
-        g = ForwardDiff.gradient(
-            θ -> crps(NegativeBinomial(θ[1], θ[2]), 3.0), [5.0, pr]
-        )
+    # Verify small-size accuracy (|z| near 1 even when |a * z| <= 1) and
+    # AD parity across both Maclaurin switches (`|z| <= 0.25` around prob ≈
+    # 0.944 for size=0.5, and `|a * z| <= 1` around prob ≈ 0.961 for size=5.0)
+    # against central finite differences.
+    for (sz, pr) in ((0.01, 0.835), (0.5, 0.94), (0.5, 0.95), (5.0, 0.94), (5.0, 0.97))
+        θ0 = [sz, pr]
+        f_nb(θ) = crps(NegativeBinomial(θ[1], θ[2]), 3.0)
+        g = ForwardDiff.gradient(f_nb, θ0)
         @test all(isfinite, g)
+        h = 1.0e-6
+        fd1 = (f_nb([sz + h, pr]) - f_nb([sz - h, pr])) / (2 * h)
+        fd2 = (f_nb([sz, pr + h]) - f_nb([sz, pr - h])) / (2 * h)
+        @test g[1] ≈ fd1 rtol = 1.0e-5
+        @test g[2] ≈ fd2 rtol = 1.0e-5
+    end
+    # Verify Maclaurin-vs-Euler continuity right at both boundaries
+    # (`z = -0.25` and `a * z = -1.0`) and high-overdispersion value parity
+    # against direct truncated-support summation.
+    @test ScoringRules._nbinom_2f1(1.5, -0.25) ≈
+        ScoringRules._nbinom_2f1(1.5, -0.25 - 1.0e-10) rtol = 1.0e-9
+    @test ScoringRules._nbinom_2f1(6.0, -1.0 / 6.0) ≈
+        ScoringRules._nbinom_2f1(6.0, -1.0 / 6.0 - 1.0e-10) rtol = 1.0e-9
+    d_small = NegativeBinomial(0.01, 0.835)
+    s_direct = let s = 0.0, F = 0.0
+        for x in 0:200
+            w = pdf(d_small, x)
+            F += w
+            a = F - w / 2
+            s += w * ((3.0 < x ? 1.0 : 0.0) - a) * (x - 3.0)
+        end
+        s
+    end
+    @test crps(d_small, 3.0) ≈ 2 * s_direct rtol = 1.0e-12
+    for θ32 in (Float32[0.5, 0.6006], Float32[5.0, 0.4])
+        g32 = ForwardDiff.gradient(θ -> crps(NegativeBinomial(θ[1], θ[2]), 3.0f0), θ32)
+        @test eltype(g32) === Float32
+        @test all(isfinite, g32)
     end
     @test ForwardDiff.derivative(p -> crps(Binomial(10, p), 3.0f0), 0.4f0) isa Float32
 

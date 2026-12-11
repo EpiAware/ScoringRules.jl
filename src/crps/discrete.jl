@@ -86,15 +86,15 @@ end
 const _GL_NODES_64, _GL_WEIGHTS_64 = _gauss_legendre_unit(64)
 
 # AD-safe `₂F₁(a, 1/2; 2; z)` for `a > 1`, `z <= 0`. Uses the Maclaurin series
-# only where `|a * z| <= 1` (strictly decreasing positive/alternating terms
-# with zero cancellation); otherwise evaluates the positive Euler integral under
-# `t = sinh(α * s) / sqrt(-z)` (`1 - z * t^2 = cosh^2(...)`) over the active
-# support `[0, min(α, v_cap)]`.
+# only where `|z| <= 0.25 && |a * z| <= 1` (strictly decreasing positive/
+# alternating terms with `0.25^60 < 1e-36` across all `a > 1`); otherwise
+# evaluates the positive Euler integral under `t = sinh(α * s) / sqrt(-z)`
+# (`1 - z * t^2 = cosh^2(...)`) over the active support `[0, min(α, v_cap)]`.
 function _nbinom_2f1(a::Real, z::Real)
     T = float(promote_type(typeof(a), typeof(z)))
     ap = primal(a)
     zp = primal(z)
-    if abs(ap * zp) <= 1.0
+    if abs(zp) <= 0.25 && abs(ap * zp) <= 1.0
         s = one(T)
         term = one(T)
         half = T(0.5)
@@ -107,6 +107,10 @@ function _nbinom_2f1(a::Real, z::Real)
     end
     rnz = sqrt(-z)
     alpha = asinh(rnz)
+    # Use the cancellation-free identity `1 - (sinh(v)/sinh(alpha))^2 =
+    # (sinh(alpha - v)/rnz) * (cosh(v) + coth(alpha)*sinh(v))` so `v` near
+    # `alpha` never rounds `1 - t^2` to `0.0f0` in `Float32` AD.
+    coth_alpha = sqrt(one(T) + inv(-z))
     # Truncate smoothly where `cosh(v)^(1 - 2a) < 1e-20` when `a` is large;
     # keep `(1 - u^2)` mapping whenever integrating all the way to `alpha`.
     v_cap = acosh(exp(46.0 / max(1.0, 2 * Float64(ap) - 1)))
@@ -116,16 +120,18 @@ function _nbinom_2f1(a::Real, z::Real)
         vmax = T(v_cap)
         for i in 1:64
             v = vmax * T(_GL_NODES_64[i])
-            t2 = (sinh(v) / rnz)^2
-            acc += T(_GL_WEIGHTS_64[i]) * sqrt(1 - t2) * exp((1 - 2 * a) * log(cosh(v)))
+            dv = alpha - v
+            root_factor = sqrt((sinh(dv) / rnz) * (cosh(v) + coth_alpha * sinh(v)))
+            acc += T(_GL_WEIGHTS_64[i]) * root_factor * exp((1 - 2 * a) * log(cosh(v)))
         end
         return (T(4) / T(pi)) * (vmax / rnz) * acc
     end
     for i in 1:64
         u = T(_GL_NODES_64[i])
-        v = alpha * (1 - u^2)
-        t2 = (sinh(v) / rnz)^2
-        acc += T(_GL_WEIGHTS_64[i]) * sqrt(1 - t2) *
+        dv = alpha * u^2
+        v = alpha - dv
+        root_factor = sqrt((sinh(dv) / rnz) * (cosh(v) + coth_alpha * sinh(v)))
+        acc += T(_GL_WEIGHTS_64[i]) * root_factor *
             exp((1 - 2 * a) * log(cosh(v))) * (2 * u)
     end
     return (T(4) / T(pi)) * (alpha / rnz) * acc
@@ -166,7 +172,7 @@ function _crps_binom(y::Real, size::Integer, prob::Real)
     isinf(y) && return abs(y - size * prob)
     s = zero(T)
     F = zero(T)
-    d = Binomial(size, prob)
+    d = Binomial(size, prob; check_args = false)
     for x in 0:size
         w = convert(T, pdf(d, x))
         F += w
