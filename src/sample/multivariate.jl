@@ -144,13 +144,17 @@ internally. If `w` is `nothing`, uniform weights are used. Lower is better.
 Ported from `es_sample` in R scoringRules (scores_sample_multiv.R; procs_es.cpp;
 Jordan, Krüger, Lerch, Allen). Gneiting et al. (2008), TEST 17, 211–235.
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-X = randn(2, 50)
-y = [0.0, 0.0]
-es(X, y)
+```jldoctest
+julia> using ScoringRules
+
+julia> X = [-1.2 -0.5 0.1 0.6 1.3; -0.8 0.2 -0.3 0.9 1.1];
+
+julia> y = [0.0, 0.0];
+
+julia> es(X, y)
+0.36836622433718713
 ```
 """
 function es(X::AbstractMatrix, y::AbstractVector; w = nothing)
@@ -255,13 +259,17 @@ honoured together. Lower is better.
 Ported from `vs_sample` in R scoringRules (scores_sample_multiv.R; procs_es.cpp;
 Jordan, Krüger, Lerch, Allen). Scheuerer & Hamill (2015), MWR 143, 1321–1334.
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-X = randn(2, 50)
-y = [0.0, 0.0]
-vs(X, y)
+```jldoctest
+julia> using ScoringRules
+
+julia> X = [-1.2 -0.5 0.1 0.6 1.3; -0.8 0.2 -0.3 0.9 1.1];
+
+julia> y = [0.0, 0.0];
+
+julia> vs(X, y)
+0.7670685687766272
 ```
 """
 function vs(
@@ -328,13 +336,17 @@ Ported from `mmds_sample` in R scoringRules (scores_sample_multiv.R; procs_es.cp
 Jordan, Krüger, Lerch, Allen). Gneiting & Raftery (2007), JASA 102, 359–378;
 Gretton et al. (2012), JMLR 13, 723–773.
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-X = randn(2, 50)
-y = [0.0, 0.0]
-mmds(X, y)
+```jldoctest
+julia> using ScoringRules
+
+julia> X = [-1.2 -0.5 0.1 0.6 1.3; -0.8 0.2 -0.3 0.9 1.1];
+
+julia> y = [0.0, 0.0];
+
+julia> mmds(X, y)
+-0.34892944329697456
 ```
 """
 function mmds(X::AbstractMatrix, y::AbstractVector; w = nothing)
