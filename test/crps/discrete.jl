@@ -155,3 +155,24 @@ end
     @test crps(Binomial(10, 0.4), -Inf) == Inf
     @test isfinite(ForwardDiff.derivative(p -> crps(Binomial(10, p), 3.0), 0.4))
 end
+
+@testitem "Gauss-Legendre rule on the unit interval is exact for polynomials" tags = [:crps] begin
+    using ScoringRules
+
+    # The module-level rule is built at precompile time, so call the builder
+    # directly to exercise it for both even and odd node counts.
+    for n in (5, 8, 64)
+        x, w = ScoringRules._gauss_legendre_unit(n)
+        @test length(x) == n
+        @test length(w) == n
+        @test all(0 .< x .< 1)
+        @test issorted(x)
+        @test sum(w) ≈ 1 rtol = 1.0e-13
+        # An n-point rule integrates polynomials up to degree 2n - 1 exactly.
+        for k in 0:(2n - 1)
+            @test sum(w .* x .^ k) ≈ 1 / (k + 1) rtol = 1.0e-10
+        end
+    end
+    @test ScoringRules._gauss_legendre_unit(64) ==
+        (ScoringRules._GL_NODES_64, ScoringRules._GL_WEIGHTS_64)
+end
