@@ -122,7 +122,7 @@ function _nbinom_2f1(a::Real, z::Real)
             v = vmax * T(_GL_NODES_64[i])
             dv = alpha - v
             root_factor = sqrt((sinh(dv) / rnz) * (cosh(v) + coth_alpha * sinh(v)))
-            acc += T(_GL_WEIGHTS_64[i]) * root_factor * exp((1 - 2 * a) * log(cosh(v)))
+            acc += T(_GL_WEIGHTS_64[i]) * root_factor * exp((1 - 2 * a) * log1p(2 * sinh(v / 2)^2))
         end
         return (T(4) / T(pi)) * (vmax / rnz) * acc
     end
@@ -132,7 +132,7 @@ function _nbinom_2f1(a::Real, z::Real)
         v = alpha - dv
         root_factor = sqrt((sinh(dv) / rnz) * (cosh(v) + coth_alpha * sinh(v)))
         acc += T(_GL_WEIGHTS_64[i]) * root_factor *
-            exp((1 - 2 * a) * log(cosh(v))) * (2 * u)
+            exp((1 - 2 * a) * log1p(2 * sinh(v / 2)^2)) * (2 * u)
     end
     return (T(4) / T(pi)) * (alpha / rnz) * acc
 end

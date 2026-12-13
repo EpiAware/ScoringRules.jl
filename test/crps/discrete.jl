@@ -176,3 +176,17 @@ end
     @test ScoringRules._gauss_legendre_unit(64) ==
         (ScoringRules._GL_NODES_64, ScoringRules._GL_WEIGHTS_64)
 end
+
+@testitem "NegativeBinomial CRPS stays accurate at very large size" tags = [:crps] begin
+    using ScoringRules
+    using Distributions
+
+    # `log(cosh(v))` cancelled for the small `v` that large sizes use.
+    # Compare Float32 against the Float64 result.
+    for sz in (1.0e5, 1.0e6, 1.0e7), pr in (0.5, 0.99)
+        ref = crps(NegativeBinomial(sz, pr), sz * (1 - pr) / pr)
+        f32 = crps(NegativeBinomial(Float32(sz), Float32(pr)), Float32(sz * (1 - pr) / pr))
+        @test isfinite(ref)
+        @test f32 ≈ ref rtol = 1.0e-2
+    end
+end
