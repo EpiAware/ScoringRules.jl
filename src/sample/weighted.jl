@@ -442,7 +442,7 @@ julia> X = [-1.2 -0.5 0.1 0.6 1.3; -0.8 0.2 -0.3 0.9 1.1];
 julia> y = [0.0, 0.0];
 
 julia> owvs(X, y; a = -1.0, b = 1.0)
-0.9039191080987902
+0.9039191080987898
 ```
 """
 function owvs(
@@ -466,8 +466,7 @@ function owvs(
     w_y = wf(y)
     wv = _ow_weights(X, wf, w)
     wv === nothing && return NaN
-    wvs = w_vs === nothing ? ones(d, d) : w_vs
-    return _vsC_w(y, X, wvs, wv, p) * w_y
+    return _vs_core(y, X, w_vs, wv, p) * w_y
 end
 
 # ---------------------------------------------------------------------------
