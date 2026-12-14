@@ -40,6 +40,12 @@ Above a mean of ``5 \times 10^4`` (``2\lambda > 10^5``), R's `besselI(x, nu, exp
 
 ScoringRules.jl uses a large-argument expansion for the scaled Bessel functions and a saddle-point form for the Poisson mass once ``2\lambda \ge 10^6``. Scores stay finite and accurate up to a mean of about ``10^{28}``; beyond that the Poisson CDF throws a `DomainError`.
 
+## GEV moments near the Gumbel limit
+
+`dss` needs the GEV mean ``\mu + \sigma(\Gamma(1-\xi) - 1)/\xi`` and variance ``\sigma^2(\Gamma(1-2\xi) - \Gamma(1-\xi)^2)/\xi^2``. Both numerators vanish as ``\xi \to 0``, so evaluating the expressions as written cancels. R's `dss_gev` and `Distributions.jl` both do so and switch to the Gumbel moments only once ``|\xi|`` is below a tiny threshold. Just above that threshold the score is wrong: at ``\xi = 10^{-8}``, ``y = 1.3`` both give 1.033 where the Gumbel value is 0.815, at ``\xi = 10^{-5}`` R is out by about ``2 \times 10^{-7}``, and at ``\xi = 10^{-12}`` R returns `NaN`.
+
+For ``|\xi| \le 0.1`` ScoringRules.jl takes both moments from the Maclaurin series ``\log\Gamma(1-\xi) = \gamma_E\xi + \sum_{k \ge 2} \zeta(k)\xi^k/k``, dividing out the leading ``\xi`` (mean) or ``\xi^2`` (variance) term by term so nothing cancels. The moments are then accurate to a few units in the last place across that range, the Gumbel limit comes out at ``\xi = 0`` without a special case, and derivatives in ``\xi`` stay finite and correct there. For ``|\xi| > 0.1`` the closed forms lose at most two digits and are used directly, so the two packages agree.
+
 ## Ensemble DSS: population vs sample variance
 
 `dss(dat, y)` for an ensemble `dat` uses the **population** variance
