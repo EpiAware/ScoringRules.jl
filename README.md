@@ -36,13 +36,13 @@ What that means in practice:
   there is no equivalent of R's hand-written `gradcrps_*` / `hesscrps_*`.
 - Results match R throughout (the test suite checks against reference values
   generated from R; see
-  [Validation against R](https://epiaware.org/ScoringRules.jl/dev/guide/validation-against-r)
+  [Validation against R](https://epiaware.org/ScoringRules.jl/dev/explanation/validation-against-r)
   for a live value- and gradient-level comparison). The one genuine numerical
   difference is the log-logistic Dawid–Sebastiani score, where R has a bug that
   returns `NaN` and we return the correct value. A couple of other choices differ
   in method but not in results (e.g. an analytic GEV Gumbel limit in place of R's
   numerical integration). Both are documented under
-  [Differences from R](https://epiaware.org/ScoringRules.jl/dev/guide/differences-from-r).
+  [Differences from R](https://epiaware.org/ScoringRules.jl/dev/explanation/differences-from-r).
 - `LogLaplace`, `TwoPieceNormal` and `TwoPieceExponential` are provided here, as
   Distributions.jl does not have them.
 
