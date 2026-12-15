@@ -8,6 +8,8 @@
 #
 # References
 # ----------
+# Ferro (2014): Fair scores for ensemble forecasts. Quarterly Journal of the
+#   Royal Meteorological Society 140, 1917–1923. doi:10.1002/qj.2270
 # Krueger, Lerch, Thorarinsdottir & Gneiting (2021): Predictive inference
 #   based on Markov chain Monte Carlo output. International Statistical Review
 #   89, 274–301. doi:10.1111/insr.12405
@@ -103,6 +105,36 @@ function _crps_edf_weighted(y::Real, dat::AbstractVector, w::AbstractVector)
 end
 
 # ---------------------------------------------------------------------------
+# crps — fair method (unbiased finite-ensemble estimator)
+# Ferro (2014); Krueger, Lerch, Thorarinsdottir & Gneiting (2021).
+# ---------------------------------------------------------------------------
+
+# Unweighted O(m log m) sorted-gap form:
+#   (1/m) Σ_i |x_{(i)} − y| − (1 / (m(m − 1))) Σ_{k=1}^{m−1} k (m − k) (x_{(k+1)} − x_{(k)}).
+# Accumulating non-negative adjacent gaps avoids catastrophic cancellation under
+# large common shifts, and scaling each term by (k/m) * ((m−k)/(m−1)) avoids
+# integer-product overflow at large m.
+function _crps_fair_unweighted(y::Real, dat::AbstractVector)
+    m = length(dat)
+    m >= 2 || throw(
+        ArgumentError("method = :fair requires at least 2 ensemble members, got $m")
+    )
+    x = sort!(_plain_vector(dat))
+    T = float(promote_type(eltype(x), typeof(y)))
+    err = zero(T)
+    @inbounds for i in 1:m
+        err += abs(x[i] - y)
+    end
+    inv_m = one(T) / m
+    inv_mm1 = one(T) / (m - 1)
+    spread = zero(T)
+    @inbounds for k in 1:(m - 1)
+        spread += (k * inv_m) * ((m - k) * inv_mm1) * (x[k + 1] - x[k])
+    end
+    return err * inv_m - spread
+end
+
+# ---------------------------------------------------------------------------
 # crps — KDE method (Gaussian kernel)
 # Translates `crps_kdens` / `crpsmixnC` from scores_sample_univ.R and mixn.cpp.
 # ---------------------------------------------------------------------------
@@ -154,12 +186,26 @@ end
 CRPS of an ensemble forecast `dat` (a vector of `m` simulation draws) at
 observation `y`.
 
-Two approximation methods are available via `method`:
+Three methods are available via `method`:
 
   - `:edf` (default) — empirical distribution function approximation using the
     quantile decomposition of Laio & Tamea (2007).  Optional finite, non-negative weights
     `w` (length `m`) are normalised to sum to one internally. The `bw`
     argument is ignored for this method, with a warning, as in R.
+
+  - `:fair` — fair (finite-ensemble unbiased) CRPS of Ferro (2014) and
+    Krüger et al. (2021):
+
+    ```math
+    \\mathrm{CRPS}_{\\mathrm{fair}} =
+      \\frac{1}{m} \\sum_{i=1}^{m} |x_i - y|
+      - \\frac{1}{2 m (m - 1)} \\sum_{i \\neq j} |x_i - x_j|
+    ```
+
+    Evaluated in ``O(m \\log m)`` via the sorted-gap identity.  Requires at
+    least two exchangeable ensemble members (`m >= 2`) and unweighted draws
+    (`w = nothing`).  The `bw` argument is ignored with a warning, matching
+    `:edf`.
 
   - `:kde` — Gaussian kernel density estimate with bandwidth `bw`.  If `bw` is
     `nothing`, Silverman's rule-of-thumb is applied (matching R's `bw.nrd`).
@@ -174,15 +220,17 @@ Lower is better.
 
 # Keyword Arguments
 
-  - `method`: `:edf` (default) or `:kde`.
-  - `w`: optional finite, non-negative weight vector (length `m`) with a positive sum; only used for `:edf`.
-  - `bw`: optional bandwidth; only used for `:kde`. Passing it with `:edf`
-    warns that it is ignored.
+  - `method`: `:edf` (default), `:fair`, or `:kde`.
+  - `w`: optional finite, non-negative weight vector (length `m`) with a positive sum; only used for `:edf` (rejected for `:fair` and ignored with a warning for `:kde`).
+  - `bw`: optional bandwidth; only used for `:kde`. Passing it with `:edf` or
+    `:fair` warns that it is ignored.
 
 # Provenance
 
-Ported from `crps_sample` / `crps_edf` / `crps_kdens` in R scoringRules
-(scores_sample_univ.R; mixn.cpp; Jordan, Krüger, Lerch, Allen).
+`:edf` and `:kde` are ported from `crps_sample` / `crps_edf` / `crps_kdens` in
+R scoringRules (scores_sample_univ.R; mixn.cpp; Jordan, Krüger, Lerch, Allen).
+`:fair` extends R scoringRules following Ferro (2014), QJRMS 140, 1917–1923,
+and Krüger et al. (2021), Int. Stat. Rev. 89, 274–301.
 
 # Examples
 
@@ -193,6 +241,9 @@ julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
 
 julia> crps(dat, 0.5)
 0.29375
+
+julia> crps(dat, 0.5; method = :fair)
+0.21071428571428563
 ```
 """
 function crps(
@@ -209,13 +260,20 @@ function crps(
         else
             return _crps_edf_weighted(y, dat, w)
         end
+    elseif method === :fair
+        w === nothing || throw(
+            ArgumentError("member weights `w` are not supported for method = :fair")
+        )
+        bw === nothing ||
+            @warn "the `bw` argument is ignored for method = :fair" maxlog = 1
+        return _crps_fair_unweighted(y, dat)
     elseif method === :kde
         w === nothing ||
             @warn "the `w` argument is ignored for method = :kde" maxlog = 1
         _check_bw(bw)
         return _crps_kde(y, dat, bw)
     else
-        throw(ArgumentError("method must be :edf or :kde, got :$method"))
+        throw(ArgumentError("method must be :edf, :fair, or :kde, got :$method"))
     end
 end
 
