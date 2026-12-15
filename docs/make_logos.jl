@@ -124,20 +124,20 @@ function icon_shapes()
     ]
 end
 
+function svg_shape(shape)
+    kind, colour, opacity, geom, width = shape
+    kind === :dot && return """<circle cx="$(fmt(geom[1][1]))" cy="$(fmt(geom[1][2]))" r="$width" fill="$colour"/>"""
+    d = "M " * join(pt.(geom), " L ")
+    kind === :fill && return """<path d="$d Z" fill="$colour" fill-opacity="$opacity"/>"""
+    return """<path d="$d" fill="none" stroke="$colour" stroke-width="$width" stroke-linecap="round" stroke-linejoin="round"/>"""
+end
+
 function favicon_svg()
-    left = to_icon.(CDF_LEFT)
-    right = to_icon.(CDF_RIGHT)
-    cdf = "M $(pt(left[1])) $(curve(left)) $(curve(right))"
-    o = to_icon(OBSERVATION)
+    shapes = join(("  " * svg_shape(s) for s in icon_shapes()), "\n")
     return """
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="ScoringRules.jl favicon">
       <title>ScoringRules.jl favicon</title>
-      <path d="M $(pt(to_icon((40, 128)))) H $(fmt(to_icon((160, 128))[1]))" fill="none" stroke="$SLATE_LIGHT" stroke-width="2" stroke-linecap="round"/>
-      <path d="M $(pt(left[1])) $(curve(left)) L $(pt(to_icon((100, 128)))) Z" fill="$VIOLET" fill-opacity="0.3"/>
-      <path d="M $(pt(right[1])) $(curve(right)) L $(pt(to_icon((100, 52)))) Z" fill="$VIOLET" fill-opacity="0.3"/>
-      <path d="M $(join(pt.(to_icon.(STEP)), " L "))" fill="none" stroke="$EMERALD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="$cdf" fill="none" stroke="$SKY" stroke-width="2.6" stroke-linecap="round"/>
-      <circle cx="$(fmt(o[1]))" cy="$(fmt(o[2]))" r="2.6" fill="$ROSE"/>
+    $shapes
     </svg>
     """
 end
