@@ -29,12 +29,15 @@ Student-t bases, and for the boundary-mass exponential, uniform and
 generalised Pareto forms, as R scoringRules does; other bases throw. As in R,
 [`logs`](@ref) and [`dss`](@ref) do not take this wrapper.
 
-# Example
+# Examples
 
-```@example
-using Distributions, ScoringRules
-d = BoundaryMass(Normal(0, 1); lower = 0, upper = 2, lmass = 0.1, umass = 0.2)
-crps(d, 0.5)
+```jldoctest
+julia> using Distributions, ScoringRules
+
+julia> d = BoundaryMass(Normal(0, 1); lower = 0, upper = 2, lmass = 0.1, umass = 0.2);
+
+julia> crps(d, 0.5)
+0.2408580216958423
 ```
 """
 struct BoundaryMass{T <: Real, D <: ContinuousUnivariateDistribution} <:

@@ -8,6 +8,8 @@
 #
 # References
 # ----------
+# Ferro (2014): Fair scores for ensemble forecasts. Quarterly Journal of the
+#   Royal Meteorological Society 140, 1917–1923. doi:10.1002/qj.2270
 # Krueger, Lerch, Thorarinsdottir & Gneiting (2021): Predictive inference
 #   based on Markov chain Monte Carlo output. International Statistical Review
 #   89, 274–301. doi:10.1111/insr.12405
@@ -44,6 +46,12 @@ function _check_member_weights(dat::AbstractVector, w::AbstractVector)
     return nothing
 end
 
+# The ensemble's values in a one-based `Vector`. An ensemble is a set of values,
+# so one with offset axes scores as the plain vector of the same values; the
+# helpers that take a member's rank or a mixture component from its index, or
+# that call `Statistics.quantile` (which rejects offset axes), work on this copy.
+_plain_vector(x::AbstractVector) = copyto!(Vector{eltype(x)}(undef, length(x)), x)
+
 # Silverman's rule-of-thumb bandwidth, matching R's `bw.nrd`.
 # bw.nrd(x) = 1.06 * min(sd(x), IQR(x)/1.34) * n^(-1/5)
 # R's var() uses the (n − 1) denominator and quantile() uses type 7 (linear
@@ -53,7 +61,8 @@ function _bw_nrd(x::AbstractVector)
     n = length(x)
     n < 2 && error("need at least 2 data points for bandwidth estimation")
     s = std(x)                                   # n-1 denominator
-    q25, q75 = quantile(x, 0.25), quantile(x, 0.75)
+    xs = _plain_vector(x)
+    q25, q75 = quantile(xs, 0.25), quantile(xs, 0.75)
     h = (q75 - q25) / 1.34
     return 1.06 * min(s, h) * n^(-0.2)
 end
@@ -67,7 +76,7 @@ end
 function _crps_edf_unweighted(y::Real, dat::AbstractVector)
     n = length(dat)
     c1n = 1.0 / n
-    x = sort(dat)
+    x = sort!(_plain_vector(dat))
     s = 0.0
     @inbounds for i in eachindex(x)
         a = (i - 0.5) * c1n       # (i − 0.5) / n, i.e. seq(0.5/n, 1−0.5/n)
@@ -96,6 +105,36 @@ function _crps_edf_weighted(y::Real, dat::AbstractVector, w::AbstractVector)
 end
 
 # ---------------------------------------------------------------------------
+# crps — fair method (unbiased finite-ensemble estimator)
+# Ferro (2014); Krueger, Lerch, Thorarinsdottir & Gneiting (2021).
+# ---------------------------------------------------------------------------
+
+# Unweighted O(m log m) sorted-gap form:
+#   (1/m) Σ_i |x_{(i)} − y| − (1 / (m(m − 1))) Σ_{k=1}^{m−1} k (m − k) (x_{(k+1)} − x_{(k)}).
+# Accumulating non-negative adjacent gaps avoids catastrophic cancellation under
+# large common shifts, and scaling each term by (k/m) * ((m−k)/(m−1)) avoids
+# integer-product overflow at large m.
+function _crps_fair_unweighted(y::Real, dat::AbstractVector)
+    m = length(dat)
+    m >= 2 || throw(
+        ArgumentError("method = :fair requires at least 2 ensemble members, got $m")
+    )
+    x = sort!(_plain_vector(dat))
+    T = float(promote_type(eltype(x), typeof(y)))
+    err = zero(T)
+    @inbounds for i in 1:m
+        err += abs(x[i] - y)
+    end
+    inv_m = one(T) / m
+    inv_mm1 = one(T) / (m - 1)
+    spread = zero(T)
+    @inbounds for k in 1:(m - 1)
+        spread += (k * inv_m) * ((m - k) * inv_mm1) * (x[k + 1] - x[k])
+    end
+    return err * inv_m - spread
+end
+
+# ---------------------------------------------------------------------------
 # crps — KDE method (Gaussian kernel)
 # Translates `crps_kdens` / `crpsmixnC` from scores_sample_univ.R and mixn.cpp.
 # ---------------------------------------------------------------------------
@@ -105,7 +144,7 @@ function _crps_kde(y::Real, dat::AbstractVector, bw::Union{Real, Nothing})
     n = length(dat)
     ww = fill(1.0 / n, n)
     sw = fill(bw_val, n)
-    return _crps_mixnorm(y, dat, sw, ww)
+    return _crps_mixnorm(y, _plain_vector(dat), sw, ww)
 end
 
 # ---------------------------------------------------------------------------
@@ -147,12 +186,26 @@ end
 CRPS of an ensemble forecast `dat` (a vector of `m` simulation draws) at
 observation `y`.
 
-Two approximation methods are available via `method`:
+Three methods are available via `method`:
 
   - `:edf` (default) — empirical distribution function approximation using the
     quantile decomposition of Laio & Tamea (2007).  Optional finite, non-negative weights
     `w` (length `m`) are normalised to sum to one internally. The `bw`
     argument is ignored for this method, with a warning, as in R.
+
+  - `:fair` — fair (finite-ensemble unbiased) CRPS of Ferro (2014) and
+    Krüger et al. (2021):
+
+    ```math
+    \\mathrm{CRPS}_{\\mathrm{fair}} =
+      \\frac{1}{m} \\sum_{i=1}^{m} |x_i - y|
+      - \\frac{1}{2 m (m - 1)} \\sum_{i \\neq j} |x_i - x_j|
+    ```
+
+    Evaluated in ``O(m \\log m)`` via the sorted-gap identity.  Requires at
+    least two exchangeable ensemble members (`m >= 2`) and unweighted draws
+    (`w = nothing`).  The `bw` argument is ignored with a warning, matching
+    `:edf`.
 
   - `:kde` — Gaussian kernel density estimate with bandwidth `bw`.  If `bw` is
     `nothing`, Silverman's rule-of-thumb is applied (matching R's `bw.nrd`).
@@ -167,22 +220,30 @@ Lower is better.
 
 # Keyword Arguments
 
-  - `method`: `:edf` (default) or `:kde`.
-  - `w`: optional finite, non-negative weight vector (length `m`) with a positive sum; only used for `:edf`.
-  - `bw`: optional bandwidth; only used for `:kde`. Passing it with `:edf`
-    warns that it is ignored.
+  - `method`: `:edf` (default), `:fair`, or `:kde`.
+  - `w`: optional finite, non-negative weight vector (length `m`) with a positive sum; only used for `:edf` (rejected for `:fair` and ignored with a warning for `:kde`).
+  - `bw`: optional bandwidth; only used for `:kde`. Passing it with `:edf` or
+    `:fair` warns that it is ignored.
 
 # Provenance
 
-Ported from `crps_sample` / `crps_edf` / `crps_kdens` in R scoringRules
-(scores_sample_univ.R; mixn.cpp; Jordan, Krüger, Lerch, Allen).
+`:edf` and `:kde` are ported from `crps_sample` / `crps_edf` / `crps_kdens` in
+R scoringRules (scores_sample_univ.R; mixn.cpp; Jordan, Krüger, Lerch, Allen).
+`:fair` extends R scoringRules following Ferro (2014), QJRMS 140, 1917–1923,
+and Krüger et al. (2021), Int. Stat. Rev. 89, 274–301.
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(100)
-crps(dat, 0.5)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> crps(dat, 0.5)
+0.29375
+
+julia> crps(dat, 0.5; method = :fair)
+0.21071428571428563
 ```
 """
 function crps(
@@ -199,13 +260,20 @@ function crps(
         else
             return _crps_edf_weighted(y, dat, w)
         end
+    elseif method === :fair
+        w === nothing || throw(
+            ArgumentError("member weights `w` are not supported for method = :fair")
+        )
+        bw === nothing ||
+            @warn "the `bw` argument is ignored for method = :fair" maxlog = 1
+        return _crps_fair_unweighted(y, dat)
     elseif method === :kde
         w === nothing ||
             @warn "the `w` argument is ignored for method = :kde" maxlog = 1
         _check_bw(bw)
         return _crps_kde(y, dat, bw)
     else
-        throw(ArgumentError("method must be :edf or :kde, got :$method"))
+        throw(ArgumentError("method must be :edf, :fair, or :kde, got :$method"))
     end
 end
 
@@ -232,12 +300,15 @@ R's `bw.nrd`).  Lower is better.
 Ported from `logs_sample` / `lsmixnC` in R scoringRules (scores_sample_univ.R;
 mixn.cpp; Jordan, Krüger, Lerch, Allen).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(100)
-logs(dat, 0.5)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> logs(dat, 0.5)
+1.170691325014339
 ```
 """
 function logs(dat::AbstractVector{<:Real}, y::Real; bw = nothing)
@@ -293,12 +364,15 @@ R's `bw.nrd`).  Lower is better.
 Ported from `clogs_sample` in R scoringRules (scores_sample_univ_weighted.R;
 mixn.cpp; Jordan, Krüger, Lerch, Allen).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(100)
-clogs(dat, 0.5; a = 0.0, b = 1.0)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> clogs(dat, 0.5; a = 0.0, b = 1.0)
+1.170691325014339
 ```
 """
 function clogs(
@@ -371,12 +445,15 @@ Ported from `dss_sample` / `dss_edf` in R scoringRules (scores_sample_univ.R;
 Jordan, Krüger, Lerch, Allen), including the member-weight handling of
 `dss_edf`.
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-dat = randn(100)
-dss(dat, 0.5)
+```jldoctest
+julia> using ScoringRules
+
+julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
+
+julia> dss(dat, 0.5)
+0.16335148021272383
 ```
 """
 function dss(dat::AbstractVector{<:Real}, y::Real; w = nothing)
