@@ -69,6 +69,23 @@ end
             @test crps(GeneralizedExtremeValue(0.0, 1.0, ξ), y) ≈ ref rtol = 1.0e-7
         end
     end
+
+    # Just above the switch the general form must be in use: the Gumbel limit
+    # is out by about ξ/2 there. References from the closed form at 256 bits,
+    # checked against quadrature of the GEV CDF.
+    general_ref = Dict(
+        (1.0e-6, 0.0) => 0.32283650618041027,
+        (1.0e-6, -0.1) => 0.3529362876815308,
+        (-1.0e-6, 0.0) => 0.3228362000850438,
+        (-1.0e-6, -0.1) => 0.3529359813416666,
+        (1.0e-5, 0.0) => 0.3228378836193563,
+        (1.0e-5, -0.1) => 0.3529376662207171,
+        (-1.0e-5, 0.0) => 0.3228348226656915,
+        (-1.0e-5, -0.1) => 0.3529346028220752,
+    )
+    for ((ξ, y), ref) in general_ref
+        @test crps(GeneralizedExtremeValue(0.0, 1.0, ξ), y) ≈ ref rtol = 1.0e-7
+    end
 end
 
 @testitem "GPD CRPS is accurate and differentiable near shape 0" tags = [:crps] begin
