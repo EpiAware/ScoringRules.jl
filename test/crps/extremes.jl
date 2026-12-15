@@ -91,8 +91,11 @@ end
     # The derivative in the shape must be continuous through 0. Branching on a
     # threshold, or on `ξ == 0` (false for a dual with a zero value and a
     # nonzero partial), loses the O(ξ) term the derivative is made of.
+    # The reference is a 256-bit central difference in the shape, so a
+    # threshold branch fails here wherever it sits.
     let g0 = derivative(x -> crps(GeneralizedPareto(0.0, 1.0, x), 0.5), 0.0)
         @test isfinite(g0)
+        @test g0 ≈ 0.22122464406605863 rtol = 1.0e-9
         @test g0 ≈ derivative(x -> crps(GeneralizedPareto(0.0, 1.0, x), 0.5), 1.0e-12) rtol = 1.0e-9
     end
     for y in (0.3, 2.0, 7.0)
