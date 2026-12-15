@@ -27,6 +27,12 @@ where ``z = (y - \mu)/\sigma`` and ``\gamma_E = -\psi(1)`` is the Euler–Masche
 
 R forms `(1 + ξz)^(-1/ξ)` directly. For a small shape the whole of `ξz` is lost to rounding in the `1 + ξz`, and dividing by `ξ` in the exponent multiplies that error by `1/ξ`: at `shape = 1e-12` and `y = 0.5`, `crps_gpd` gives 0.2130074 where the exponential limit is 0.2130613. This package takes the same expression through `log1p`, which keeps the part of `ξz` that `1 + ξz` loses, and continues it smoothly to the exponential limit at shape 0, so derivatives in the shape are also right there.
 
+## Poisson CRPS at large means
+
+Above a mean of ``5 \times 10^4`` (``2\lambda > 10^5``), R's `besselI(x, nu, expon.scaled = TRUE)` returns zero, so `crps_pois` returns wrong scores. At ``\lambda = 10^8`` with ``y = \lambda`` it returns 7978.85, whereas the normal limit ``\sqrt{\lambda}(\sqrt{2} - 1)/\sqrt{\pi}`` is about 2337 and ScoringRules.jl returns 2336.95.
+
+ScoringRules.jl uses a large-argument expansion for the scaled Bessel functions and a saddle-point form for the Poisson mass once ``2\lambda \ge 10^6``. Scores stay finite and accurate up to a mean of about ``10^{28}``; beyond that the Poisson CDF throws a `DomainError`.
+
 ## GEV moments near the Gumbel limit
 
 `dss` needs the GEV mean ``\mu + \sigma(\Gamma(1-\xi) - 1)/\xi`` and variance ``\sigma^2(\Gamma(1-2\xi) - \Gamma(1-\xi)^2)/\xi^2``. Both numerators vanish as ``\xi \to 0``, so evaluating the expressions as written cancels. R's `dss_gev` and `Distributions.jl` both do so and switch to the Gumbel moments only once ``|\xi|`` is below a tiny threshold. Just above that threshold the score is wrong: at ``\xi = 10^{-8}``, ``y = 1.3`` both give 1.033 where the Gumbel value is 0.815, at ``\xi = 10^{-5}`` R is out by about ``2 \times 10^{-7}``, and at ``\xi = 10^{-12}`` R returns `NaN`.
@@ -46,10 +52,16 @@ The implementation avoids `Statistics.var` deliberately.
 
 The sample `crps` (`method = :edf`) and `dss` accept member weights `w`,
 matching R's `crps_sample` and `dss_sample`.
+Member weights are not supported for `method = :fair` and throw an `ArgumentError`.
 
 Across all sample scores, member weights must be finite, non-negative and sum
 to a positive value, otherwise an error is thrown. R also errors on missing,
 infinite and negative weights but returns `NaN` for an all-zero weight vector.
+
+## Fair ensemble scores
+
+Both sample `crps` and `es` accept `method = :fair` to compute the finite-ensemble unbiased estimators of Ferro (2014) and Krüger et al. (2021) for unweighted ensembles with at least two members (`m >= 2`).
+R's `scoringRules` v1.1.3 provides only the empirical (`:edf`) and kernel density (`:kde`) estimators, so `method = :fair` is an extension in ScoringRules.jl.
 
 ## Parameter conventions
 

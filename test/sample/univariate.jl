@@ -169,6 +169,7 @@ end
     y = 1.5
     ref = [
         (d -> crps(d, y), 0.5599999999999999),
+        (d -> crps(d, y; method = :fair), 0.3),
         (d -> crps(d, y; method = :kde), 0.58429898366794),
         (d -> crps(d, y; method = :kde, bw = 0.7), 0.5442546989606725),
         (d -> logs(d, y), 1.7603703121893499),
@@ -195,4 +196,122 @@ end
 
     # R: crps_sample(1.5, c(3, 1, 2)).
     @test crps(OffsetArray([3.0, 1.0, 2.0], 0:2), 1.5) ≈ 0.3888888888888888 rtol = 1.0e-12
+end
+
+@testitem "crps fair method" tags = [:sample] begin
+    using ScoringRules
+    using Distributions: Normal
+    using ForwardDiff: gradient
+    using Random: MersenneTwister
+
+    function crps_fair_bruteforce(dat::AbstractVector, y::Real)
+        m = length(dat)
+        term1 = sum(x -> abs(x - y), dat) / m
+        pair_sum = zero(float(promote_type(eltype(dat), typeof(y))))
+        for i in 1:m, j in 1:m
+            i == j && continue
+            pair_sum += abs(dat[i] - dat[j])
+        end
+        return term1 - pair_sum / (2 * m * (m - 1))
+    end
+
+    @testset "matches O(m^2) pairwise definition" begin
+        rng = MersenneTwister(20260401)
+        cases = [
+            ([1.0, 3.0], 2.0),
+            ([3.0, 1.0], 0.0),
+            ([-2.5, 0.5, 4.0], 1.0),
+            ([2.0, 2.0, 2.0, 2.0], 1.5),
+            ([1.0, 1.0, 3.0, 3.0, 5.0], 2.5),
+            ([1.0, 1.0, 3.0, 3.0, 5.0], 3.0),
+            (randn(rng, 20), 0.3),
+            (randn(rng, 100), -0.7),
+        ]
+        for (dat, y) in cases
+            got = crps(dat, y; method = :fair)
+            ref = crps_fair_bruteforce(dat, y)
+            @test got ≈ ref atol = 1.0e-12 rtol = 1.0e-12
+        end
+    end
+
+    @testset "algebraic relation to EDF" begin
+        rng = MersenneTwister(20260402)
+        for m in (2, 5, 25)
+            dat = randn(rng, m)
+            y = 0.4
+            s_edf = crps(dat, y; method = :edf)
+            s_fair = crps(dat, y; method = :fair)
+            mae = sum(x -> abs(x - y), dat) / m
+            @test s_edf - s_fair ≈ (mae - s_edf) / (m - 1) atol = 1.0e-12 rtol = 1.0e-12
+            @test s_fair < s_edf
+        end
+        # Constant ensemble has zero spread, so fair and EDF agree exactly.
+        const_dat = fill(2.5, 6)
+        @test crps(const_dat, 1.0; method = :fair) == crps(const_dat, 1.0; method = :edf)
+    end
+
+    @testset "shift invariance and numeric types" begin
+        dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8]
+        y = 0.5
+        base = crps(dat, y; method = :fair)
+        # Gap form avoids catastrophic cancellation under large common shifts.
+        shift = 1.0e9
+        @test crps(dat .+ shift, y + shift; method = :fair) ≈ base atol = 1.0e-6 rtol = 1.0e-6
+        # Float32 precision is preserved.
+        s32 = crps(Float32.(dat), Float32(y); method = :fair)
+        @test s32 isa Float32
+        @test s32 ≈ base rtol = 1.0e-6
+        # Integer ensembles work cleanly.
+        @test crps([1, 2, 4, 7], 3; method = :fair) ≈
+            crps([1.0, 2.0, 4.0, 7.0], 3.0; method = :fair) atol = 1.0e-12
+    end
+
+    @testset "unbiasedness for small ensembles" begin
+        rng = MersenneTwister(20260403)
+        dist = Normal(1.5, 2.0)
+        y = 2.0
+        truth = crps(dist, y)
+        m = 5
+        n_rep = 20_000
+        fair_vals = Vector{Float64}(undef, n_rep)
+        edf_vals = Vector{Float64}(undef, n_rep)
+        for r in 1:n_rep
+            draws = 1.5 .+ 2.0 .* randn(rng, m)
+            fair_vals[r] = crps(draws, y; method = :fair)
+            edf_vals[r] = crps(draws, y; method = :edf)
+        end
+        mean_fair = sum(fair_vals) / n_rep
+        se_fair = sqrt(sum(v -> abs2(v - mean_fair), fair_vals) / (n_rep - 1) / n_rep)
+        mean_edf = sum(edf_vals) / n_rep
+        se_edf = sqrt(sum(v -> abs2(v - mean_edf), edf_vals) / (n_rep - 1) / n_rep)
+        @test abs(mean_fair - truth) < 3 * se_fair
+        @test mean_edf - truth > 10 * se_edf
+    end
+
+    @testset "input validation and bw warning" begin
+        dat = [0.1, 0.5, 0.9]
+        s = @test_logs (:warn, r"`bw` argument is ignored for method = :fair") crps(
+            dat, 0.3; method = :fair, bw = 0.2
+        )
+        @test s == crps(dat, 0.3; method = :fair)
+        @test_logs crps(dat, 0.3; method = :fair)
+        @test_throws ArgumentError crps(Float64[], 0.3; method = :fair)
+        @test_throws ArgumentError crps([0.5], 0.3; method = :fair)
+        @test_throws ArgumentError crps(dat, 0.3; method = :fair, w = [1.0, 1.0, 1.0])
+        @test_throws ArgumentError crps(dat, 0.3; method = :unknown)
+    end
+
+    @testset "ForwardDiff gradients" begin
+        dat = [-1.2, -0.3, 0.4, 1.1, 2.0]
+        y = 0.0
+        f = x -> crps(x, y; method = :fair)
+        g = gradient(f, dat)
+        h = 1.0e-6
+        fd = [
+            (f(dat .+ h .* (1:5 .== i)) - f(dat .- h .* (1:5 .== i))) / (2 * h)
+                for i in 1:5
+        ]
+        @test all(isfinite, g)
+        @test g ≈ fd atol = 1.0e-6 rtol = 1.0e-6
+    end
 end
