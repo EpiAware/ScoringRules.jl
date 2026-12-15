@@ -82,11 +82,9 @@ crps(d::GeneralizedExtremeValue, y::Real) = _crps_gev(y, d.ξ, d.μ, d.σ)
 CRPS of a GPD(location, scale, shape) forecast at observation `y`,
 in closed form (Friederichs & Thorarinsdottir 2012). Shape must be < 1.
 
-The exponential limit is exact at `shape == 0`, and `log1p` makes the general
-expression accurate to the last bit or two for every `|shape| ≥ 1e-308`, so no
-threshold is needed between them. Subnormal shapes, where `shape * z`
-underflows, and shapes within about `1e-9` of 1, where `2/(1-ξ)·(1-x^{1-ξ})`
-cancels, are both less accurate; R does the same at the upper end.
+The exponential limit is exact at `shape == 0`, and `log1p` carries the general
+expression continuously into it, so no threshold is needed between them. Shapes
+close to 1, where `2/(1-ξ)·(1-x^{1-ξ})` cancels, lose accuracy, as in R.
 
 `mass` is an optional point mass at the location (lower boundary); it is
 retained for internal use but not exposed through the Distributions dispatch.

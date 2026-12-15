@@ -25,7 +25,7 @@ where ``z = (y - \mu)/\sigma`` and ``\gamma_E = -\psi(1)`` is the Euler–Masche
 
 ## Generalised Pareto CRPS near shape 0
 
-R forms `(1 + ξz)^(-1/ξ)` directly. For a small shape the whole of `ξz` is lost to rounding in the `1 + ξz`, and dividing by `ξ` in the exponent multiplies that error by `1/ξ`: at `shape = 1e-12` and `y = 0.5`, `crps_gpd` gives 0.2130074 where the exponential limit is 0.2130613. This package takes the same expression through `log1p`, which is accurate to the last bit or two for every shape, and continues it smoothly to the exponential limit at shape 0, so derivatives in the shape are also right there.
+R forms `(1 + ξz)^(-1/ξ)` directly. For a small shape the whole of `ξz` is lost to rounding in the `1 + ξz`, and dividing by `ξ` in the exponent multiplies that error by `1/ξ`: at `shape = 1e-12` and `y = 0.5`, `crps_gpd` gives 0.2130074 where the exponential limit is 0.2130613. This package takes the same expression through `log1p`, which keeps the part of `ξz` that `1 + ξz` loses, and continues it smoothly to the exponential limit at shape 0, so derivatives in the shape are also right there.
 
 ## GEV moments near the Gumbel limit
 
