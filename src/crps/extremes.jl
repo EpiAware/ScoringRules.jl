@@ -40,13 +40,14 @@ the exponential integral Ei.
 function _crps_gev(y::Real, shape::Real, location::Real = 0.0, scale::Real = 1.0)
     scale < 0 && return oftype(float(y), NaN)
     shape >= 1 && return oftype(float(y), NaN)
-    # With shape below 1 the mean is finite, so an observation at infinity is
-    # infinitely far from the forecast. The Gumbel form would meet that as
-    # `-Inf + Inf`. Built from the parameters so that a NaN among them still
-    # gives NaN.
-    isinf(y) && return abs(y - location) + 0 * scale * shape
-
     y_std = (y - location) / scale   # standardised observation
+
+    # With shape below 1 the mean is finite, so an observation infinitely many
+    # scales away scores its distance from the forecast, which is then all of
+    # the score. Testing `y_std` covers an infinite `y` and an overflowing
+    # ratio alike; the Gumbel form would meet either as `-Inf + Inf`. Built
+    # from the parameters so that a NaN among them still gives NaN.
+    isinf(y_std) && return abs(y - location) + 0 * scale * shape
 
     out = if abs(shape) < _SHAPE_ATOL
         # Gumbel limit: use exponential integral Ei
@@ -98,11 +99,10 @@ function _crps_gpd(
     scale < 0 && return oftype(float(y), NaN)
     shape >= 1 && return oftype(float(y), NaN)
     (mass < 0 || mass > 1) && return oftype(float(y), NaN)
-    # As for the GEV: a finite mean, so an infinite observation scores `Inf`.
-    # At shape zero the exponent would otherwise form `0 * Inf`.
-    isinf(y) && return abs(y - location) + 0 * scale * shape * mass
-
     z = (y - location) / scale   # standardised observation
+
+    # As for the GEV. At shape zero the exponent would otherwise form `0 * Inf`.
+    isinf(z) && return abs(y - location) + 0 * scale * shape * mass
 
     # Survival function of the standardised GPD, (1 + ξz)^(−1/ξ).
     x = if 1 + shape * z <= 0

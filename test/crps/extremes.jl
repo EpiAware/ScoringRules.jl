@@ -131,6 +131,12 @@ end
         @test crps(GeneralizedExtremeValue(0.5, 2.0, ξ), y) == Inf
         @test crps(GeneralizedPareto(0.5, 2.0, ξ), y) == Inf
     end
+    # A finite observation so many scales away that the standardised value
+    # overflows scores its distance from the location.
+    for y in (1.0e300, -1.0e300)
+        @test crps(GeneralizedPareto(0.0, 1.0e-10, 0.0), y) == abs(y)
+        @test crps(GeneralizedExtremeValue(0.0, 1.0e-10, 0.0), y) == abs(y)
+    end
     # A NaN parameter still gives NaN, as in R, rather than a valid-looking Inf.
     for y in (Inf, -Inf)
         @test isnan(crps(GeneralizedExtremeValue(NaN, 2.0, 0.2), y))
