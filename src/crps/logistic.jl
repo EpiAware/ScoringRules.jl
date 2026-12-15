@@ -226,7 +226,9 @@ function _crps_gtclogis_unit(y::Real, l::Real, u::Real, lmass::Real, umass::Real
     end
 
     l > u && return NaN
-    l == u && return zero(float(y))
+    # Coincident bounds leave a point mass at `l`, whose CRPS is the absolute
+    # error, as R and the normal and Student-t siblings return.
+    l == u && return abs(y - z)
 
     a1 = p_u - p_l
     a2 = 1 - (umass + lmass)

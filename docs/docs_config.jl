@@ -12,7 +12,7 @@
 # Light tutorials emit `@example` blocks that Documenter runs in-process; keep
 # cheap tutorials here.
 const LIGHT_TUTORIALS = String[
-    "evaluating-forecasts.jl",
+    "getting-started/evaluating-forecasts.jl",
 ]
 
 # Heavy tutorials (live MCMC fits, multi-backend AD, plotting) are each
@@ -22,8 +22,8 @@ const LIGHT_TUTORIALS = String[
 const HEAVY_TUTORIALS = String[]
 
 # Where the tutorial `.jl` sources and rendered `.md` pages live, relative to
-# `docs/src`.
-const TUTORIALS_SUBDIR = joinpath("getting-started", "tutorials")
+# `docs/src`. The standard is `"tutorials"`; tutorials sit in its sub-folders.
+const TUTORIALS_SUBDIR = "tutorials"
 
 # Fast-build stubs (`--skip-notebooks`): `"file.md" => "# Heading"` pairs. The
 # heading should preserve the tutorial's `@id` (e.g.
@@ -80,7 +80,12 @@ const LINKCHECK_IGNORE = Regex[
 # README -> index.md link rewrites: `from => to` pairs applied line by line,
 # e.g. rewriting an absolute docs URL to an in-site `@ref` so links stay within
 # the built version.
-const INDEX_REWRITES = Pair{String, String}[]
+const INDEX_REWRITES = Pair{String, String}[
+    "https://epiaware.org/ScoringRules.jl/dev/explanation/validation-against-r" =>
+        "@ref validation-against-r",
+    "https://epiaware.org/ScoringRules.jl/dev/explanation/differences-from-r" =>
+        "@ref differences-from-r",
+]
 
 # Whether README ```julia blocks become runnable `@example readme` blocks on the
 # generated home page. Keep `true` when the README's examples are real, runnable
@@ -126,3 +131,38 @@ const HISTORY_COMMITS = 5
 # suite, lower it for a stricter one. Must be > 1.0 — at or below that, a
 # suite with no change (ratio 1.0) or even an improvement would flag.
 const HISTORY_REGRESSION_THRESHOLD = 1.1
+
+# --- docs/pages.jl: the documentation skeleton ------------------------------
+#
+# `docs/pages.jl` is MANAGED: `scaffold`/`update` regenerate it on every run.
+# Name the package's pages here instead of editing `pages.jl`, each as a
+# `"Title" => "page.md"` pair relative to its group's folder under `docs/src`.
+
+const TUTORIALS = Pair{String, Any}[
+    "Getting started" => [
+        "Evaluating forecasts end-to-end" =>
+            "getting-started/evaluating-forecasts.md",
+    ],
+]
+
+const HOW_TO_GUIDES = Pair{String, Any}[
+    "Forecast input modes" => "input-modes.md",
+]
+
+const EXPLANATION = Pair{String, Any}[
+    "Differences from R" => "differences-from-r.md",
+    "Validation against R" => "validation-against-r.md",
+]
+
+const REFERENCE = Pair{String, Any}[
+    "Scoring rules reference" => "scoring-rules-reference.md",
+    "Supported distributions" => "distributions.md",
+]
+
+const BENCHMARK_PAGES = Pair{String, Any}[]
+
+const PACKAGE_SECTIONS = Pair{String, Any}[]
+
+const DEVELOPMENT_EXTEND_PAGE = nothing
+
+const DEVELOPMENT_OWNED_PAGES = String[]

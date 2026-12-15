@@ -1,6 +1,7 @@
 ## Unreleased
 
 - `crps(::Poisson, y)` returns `NaN` for a `NaN` observation, `Inf` for an infinite one and a finite score for an observation beyond the range of `Int`, as R's `crps_pois` does. It used to throw.
+- `dss(::GeneralizedExtremeValue, y)` takes the mean and variance from a series near the Gumbel limit, so the score stays accurate for small nonzero shapes: at shape `1e-8` it used to be 1.033 where the Gumbel value is 0.815.
 - `crps(dat, y; bw)` warns that `bw` is ignored when the method is `:edf`, as R's `crps_sample` does.
 
 ## 1.0.0
