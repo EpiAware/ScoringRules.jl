@@ -131,6 +131,14 @@ end
         @test crps(GeneralizedExtremeValue(0.5, 2.0, ξ), y) == Inf
         @test crps(GeneralizedPareto(0.5, 2.0, ξ), y) == Inf
     end
+    # Far above the location the Gumbel form tends to y - γ_E - log 2; it must
+    # not underflow to Inf on the way.
+    for ξ in (0.0, 1.0e-8, -1.0e-8, 1.0e-7), y in (745.0, 1000.0, 1.0e5)
+        @test crps(GeneralizedExtremeValue(0.0, 1.0, ξ), y) ≈
+            y - Base.MathConstants.eulergamma - log(2) rtol = 1.0e-12
+    end
+    @test crps(GeneralizedExtremeValue(0.0, 0.01, 1.0e-8), 10.0) ≈
+        10.0 - 0.01 * (Base.MathConstants.eulergamma + log(2)) rtol = 1.0e-12
     # A finite observation so many scales away that the standardised value
     # overflows scores its distance from the location.
     for y in (1.0e300, -1.0e300)

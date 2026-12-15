@@ -49,7 +49,13 @@ function _crps_gev(y::Real, shape::Real, location::Real = 0.0, scale::Real = 1.0
     # from the parameters so that a NaN among them still gives NaN.
     isinf(y_std) && return abs(y - location) + 0 * scale * shape
 
-    out = if abs(shape) < _SHAPE_ATOL
+    out = if abs(shape) < _SHAPE_ATOL && y_std > 30
+        # Gumbel limit far above the location, where `exp(-y_std)` would
+        # underflow: Ei(-t) = γ_E + log t - t + O(t²) gives
+        # out = y_std - γ_E - log 2 + 2·exp(-y_std), exact to 1e-28 relative.
+        y_std + digamma(one(float(y_std))) - log(oftype(float(y_std), 2)) +
+            2 * exp(-y_std)
+    elseif abs(shape) < _SHAPE_ATOL
         # Gumbel limit: use exponential integral Ei
         # out = -y_std + γ_E - log 2 - 2·Ei(-exp(-y_std))
         # where γ_E = -digamma(1)
