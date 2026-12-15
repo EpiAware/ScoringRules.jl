@@ -102,11 +102,10 @@ function _check_w_vs(w_vs::AbstractMatrix, d::Integer)
 end
 
 # Squared Euclidean distance between two columns of the ensemble, and between
-# a column and the observation, accumulated in place. `es` and `mmds` take
-# m(m−1)/2 of these, and forming `view(X, :, i) .- view(X, :, j)` for each
-# allocated a temporary per pair: at d = 50, m = 3000 that was 2 GiB per `es`
-# call. `T` is the accumulator type, at least Float64 so that a Float32 square
-# does not overflow where the `norm` this replaced rescaled.
+# a column and the observation. `es` and `mmds` take m(m−1)/2 of these, so the
+# sum is accumulated in place to avoid a temporary vector per pair. `T` is the
+# accumulator type, at least Float64 so that a Float32 square does not
+# overflow.
 @inline function _col_sqdist(::Type{T}, X::AbstractMatrix, i::Integer, j::Integer) where {T}
     s = zero(T)
     @inbounds @simd for k in axes(X, 1)
@@ -135,7 +134,7 @@ _dist_type(X::AbstractMatrix) = nonmissingtype(promote_type(_float_type(X), Floa
 # at exactly zero, where the derivative of `sqrt` is `0 * Inf`, so automatic
 # differentiation would return NaN for any score with a tied pair. The
 # distance has a kink there and zero is its subgradient. Only an exact zero is
-# special: a NaN square, from a missing member or observation, stays NaN.
+# special: a NaN square, from a NaN coordinate, stays NaN.
 @inline _sqrt_dist(s::Real) = iszero(s) ? zero(s) : sqrt(s)
 @inline _sqrt_dist(::Missing) = missing
 
