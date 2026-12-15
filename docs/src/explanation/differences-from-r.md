@@ -21,7 +21,7 @@ As the shape goes to zero the general closed form cancels two terms of size `1/�
 \mathrm{CRPS}_\mathrm{Gumbel} = -z + \gamma_E - \log 2 - 2\,\mathrm{Ei}(-e^{-z})
 ```
 
-where ``z = (y - \mu)/\sigma`` and ``\gamma_E = -\psi(1)`` is the Euler–Mascheroni constant. The switch between the two expressions sits at ``|\xi| = 1.5 \times 10^{-7}``, where the error of each is around ``10^{-7}``. R switches at ``10^{-12}`` instead, which leaves its general expression to cancel for four more orders of magnitude: just above that threshold it is out by between ``10^{-4}`` and ``2 \times 10^{-3}`` relative. At that shape R is on its general branch and accurate.
+where ``z = (y - \mu)/\sigma`` and ``\gamma_E = -\psi(1)`` is the Euler–Mascheroni constant. The switch between the two expressions sits at ``|\xi| = 1.5 \times 10^{-7}``, where the error of each is around ``10^{-7}``. R switches at ``10^{-12}`` instead, which leaves its general expression to cancel for four more orders of magnitude: just above that threshold it is out by between ``10^{-4}`` and ``2 \times 10^{-3}`` relative. At ``1.5 \times 10^{-7}`` R is on its general branch and accurate.
 
 ## Generalised Pareto CRPS near shape 0
 
