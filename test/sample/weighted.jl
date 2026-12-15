@@ -417,6 +417,7 @@ end
 
 @testitem "twes and twmmds reject a chaining function that changes the dimension" tags = [:sample] begin
     using ScoringRules
+    using OffsetArrays: OffsetArray
 
     # The distance loops run over the rows of the chained ensemble and index
     # the chained observation under `@inbounds`, so a chaining function that
@@ -427,4 +428,7 @@ end
     @test_throws DimensionMismatch twes(X, y; chain_func = positive)
     @test_throws DimensionMismatch twmmds(X, y; chain_func = positive)
     @test_throws "chain_func returned length 2 for y but 3" twes(X, y; chain_func = positive)
+    offset = z -> OffsetArray(collect(z), 0:(length(z) - 1))
+    @test_throws ArgumentError twes(X, y; chain_func = offset)
+    @test_throws ArgumentError twmmds(X, y; chain_func = offset)
 end
