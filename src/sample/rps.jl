@@ -103,12 +103,15 @@ outcome `y` is 1-indexed and the sum runs over all K categories (the last term
 is always zero when probabilities sum to 1, but is retained for consistency
 with the R source).
 
-# Example
+# Examples
 
-```@example
-using ScoringRules
-p = [0.3, 0.2, 0.5]
-rps(p, 2)
+```jldoctest
+julia> using ScoringRules
+
+julia> p = [0.3, 0.2, 0.5];
+
+julia> rps(p, 2)
+0.33999999999999997
 ```
 """
 function rps(p::AbstractVector, y::Integer; tol::Real = _rps_default_tol(p))

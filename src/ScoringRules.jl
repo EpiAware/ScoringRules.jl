@@ -20,11 +20,13 @@ dispatch on `Distributions.jl` types for parametric forecasts and on
 forecasts are scored with [`es`](@ref) (energy score), [`vs`](@ref) (variogram
 score) and [`mmds`](@ref) (maximum-mean-discrepancy score).
 
-# Example
+# Examples
 
-```@example
-using Distributions, ScoringRules
-crps(Normal(0, 1), 0.5)
+```jldoctest
+julia> using Distributions, ScoringRules
+
+julia> crps(Normal(0, 1), 0.5)
+0.3314035312548559
 ```
 """
 module ScoringRules
@@ -37,9 +39,9 @@ using Distributions: Distributions, Beta, Binomial, Censored, Continuous,
     Truncated, Uniform, Univariate, UnivariateDistribution,
     cdf, components, dof, location, logpdf, params, pdf, probs,
     scale, shape, truncated
-using SpecialFunctions: erfc, erfcinv, gamma, digamma, logbeta,
+using SpecialFunctions: erfc, erfcinv, gamma, digamma, logbeta, zeta,
     besselix, expinti
-using EpiAwareADTools: cdf_ad_safe, ccdf_ad_safe
+using EpiAwareADTools: cdf_ad_safe, ccdf_ad_safe, primal
 using LogExpFunctions: log1pexp, logistic
 using HypergeometricFunctions: _₂F₁
 using Statistics: mean, var, std, quantile

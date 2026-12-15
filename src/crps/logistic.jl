@@ -45,9 +45,14 @@ end
 CRPS of a `Logistic(μ, σ)` forecast, in closed form.
 
 Unit formula (σ = 1, μ = 0):  CRPS = y - 2·log F(y) - 1
+
+A zero scale is the point forecast at `μ`, whose CRPS is the absolute error.
+The unit formula cannot reach it: `z` is infinite there and `σ * Inf` is
+`NaN`.
 """
 function _crps_logis(y::Real, location::Real, scale::Real)
     scale < 0 && return oftype(float(y), NaN)
+    scale == 0 && return abs(float(y - location))
     return scale * _crps_logis_unit((y - location) / scale)
 end
 
@@ -221,7 +226,9 @@ function _crps_gtclogis_unit(y::Real, l::Real, u::Real, lmass::Real, umass::Real
     end
 
     l > u && return NaN
-    l == u && return zero(float(y))
+    # Coincident bounds leave a point mass at `l`, whose CRPS is the absolute
+    # error, as R and the normal and Student-t siblings return.
+    l == u && return abs(y - z)
 
     a1 = p_u - p_l
     a2 = 1 - (umass + lmass)
