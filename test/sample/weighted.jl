@@ -414,3 +414,16 @@ end
     od, ow = OffsetArray(dat, 0:3), OffsetArray(w, 0:3)
     @test twcrps(od, 0.2; a = -1, b = 1, w = ow) ≈ twcrps(dat, 0.2; a = -1, b = 1, w = w)
 end
+
+@testitem "twes and twmmds reject a chaining function that changes the dimension" tags = [:sample] begin
+    using ScoringRules
+
+    # The distance loops run over the rows of the chained ensemble and index
+    # the chained observation under `@inbounds`, so a chaining function that
+    # keeps a different number of coordinates for each must throw.
+    X = [1.0 2 3; 1 0.5 2; 4 5 6]
+    y = [1.0, 2, -1]
+    positive = z -> z[z .> 0]
+    @test_throws DimensionMismatch twes(X, y; chain_func = positive)
+    @test_throws DimensionMismatch twmmds(X, y; chain_func = positive)
+end

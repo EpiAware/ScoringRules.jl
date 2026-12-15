@@ -287,6 +287,7 @@ function twes(
     end
     v_y = v(y)
     v_dat = stack(v, eachcol(X))
+    _check_multiv(v_dat, v_y)
     wv = _w_helper(v_dat, w)
     return _esC_xy(v_y, v_dat, wv) - 0.5 * _esC_xx(v_dat, wv)
 end
@@ -520,6 +521,7 @@ function twmmds(
     end
     v_y = v(y)
     v_dat = stack(v, eachcol(X))
+    _check_multiv(v_dat, v_y)
     wv = _w_helper(v_dat, w)
     return 0.5 * _mmdsC_xx(v_dat, wv) - _mmdsC_xy(v_y, v_dat, wv)
 end
