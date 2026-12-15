@@ -426,4 +426,5 @@ end
     positive = z -> z[z .> 0]
     @test_throws DimensionMismatch twes(X, y; chain_func = positive)
     @test_throws DimensionMismatch twmmds(X, y; chain_func = positive)
+    @test_throws "chain_func returned length 2 for y but 3" twes(X, y; chain_func = positive)
 end
