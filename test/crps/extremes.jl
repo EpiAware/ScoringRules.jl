@@ -111,6 +111,13 @@ end
         @test crps(GeneralizedExtremeValue(0.5, 2.0, ξ), y) == Inf
         @test crps(GeneralizedPareto(0.5, 2.0, ξ), y) == Inf
     end
+    # A NaN parameter still gives NaN, as in R, rather than a valid-looking Inf.
+    for y in (Inf, -Inf)
+        @test isnan(crps(GeneralizedExtremeValue(NaN, 2.0, 0.2), y))
+        @test isnan(crps(GeneralizedExtremeValue(0.5, 2.0, NaN), y))
+        @test isnan(crps(GeneralizedPareto(NaN, 2.0, 0.2), y))
+        @test isnan(crps(GeneralizedPareto(0.5, 2.0, NaN), y))
+    end
 end
 
 @testitem "GEV dss moments stay accurate near the Gumbel limit" tags = [:crps] begin
