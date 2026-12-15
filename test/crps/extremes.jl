@@ -61,6 +61,7 @@ end
         0.0 => 0.322836353132628,
         1.5 => 0.652188420933944,
         -1.0 => 0.921533423488204,
+        -0.1 => 0.3529361345114997,
     )
     for (y, ref) in gumbel_ref
         @test crps(GeneralizedExtremeValue(0.0, 1.0, 0.0), y) ≈ ref rtol = 1.0e-12
