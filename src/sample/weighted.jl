@@ -203,8 +203,10 @@ function _mv_chain_default(z::AbstractVector, a::AbstractVector, b::AbstractVect
     return clamp.(z, a, b)
 end
 
-# Returns 1.0 if every component of z is strictly inside (a_i, b_i), else 0.0.
+# Returns 1.0 if every component of z is strictly inside (a_i, b_i), else 0.0,
+# and `missing` if any component is missing (R returns NA).
 function _mv_weight_default(z::AbstractVector, a::AbstractVector, b::AbstractVector)
+    any(ismissing, z) && return missing
     return Float64(all(a .< z .< b))
 end
 
@@ -345,6 +347,7 @@ function owes(
         wf = weight_func
     end
     w_y = wf(y)
+    ismissing(w_y) && return missing
     wv = _ow_weights(X, wf, w)
     wv === nothing && return NaN
     return (_esC_xy(y, X, wv) - 0.5 * _esC_xx(X, wv)) * w_y
@@ -573,6 +576,7 @@ function owmmds(
         wf = weight_func
     end
     w_y = wf(y)
+    ismissing(w_y) && return missing
     wv = _ow_weights(X, wf, w)
     wv === nothing && return NaN
     return (0.5 * _mmdsC_xx(X, wv) - _mmdsC_xy(y, X, wv)) * w_y
