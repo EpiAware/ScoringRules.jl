@@ -100,10 +100,12 @@ crps(d::Poisson, y::Real) = _crps_pois(y, d.λ)
 # `HypergeometricFunctions` is within 5e-14 of the two sums below for
 # `a < 9`, for `a < 16` with `Z ≥ 2`, and wherever `a·Z < 6`. That covers
 # sizes below 8, sizes below 15 with a `prob` below about 0.73, and a `prob`
-# near one. Past that it loses digits fast: 9e-11 at `a = 15.8, Z = 0.72`,
-# 1e-10 at `a·Z ≈ 20`, 3e2 at `a = 61, Z = 0.56`, NaN from `a ≈ 100` at the
-# `Z ≈ 31` of a `prob = 0.3` forecast. There the factor is taken by one of
-# two sums whose terms are all positive. The closed form needs it to full
+# near one. Past that it loses digits fast. Relative to a 160-bit reference,
+# its error in the factor peaks at 1.7e-10 near `a = 15.9, Z = 0.72` among
+# `a < 16`; along `a·Z = 20` it is 1.4e-6 at `a = 30`, 1.6e-9 at `a = 100`
+# and 2.7e-10 at `a = 1000`; it is 1.5e2 at `a = 61, Z = 0.56`, and NaN from
+# `a ≈ 100` at the `Z ≈ 31` of a `prob = 0.3` forecast. There the factor is
+# taken by one of two sums whose terms are all positive. The closed form needs it to full
 # relative accuracy: it subtracts terms of the size of the variance to leave
 # a score of the size of the standard deviation. Below `a = 16` the sums are
 # used only for `Z < 2`, where the series loses its digits; at larger `Z` they

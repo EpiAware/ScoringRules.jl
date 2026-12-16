@@ -335,8 +335,8 @@ g$dss  <- dss_pois(g$y, lambda = g$lambda)
 write_ref("pois", g)
 
 ## ---- Negative binomial ----------------------------------------------------
-# Sizes from 15, where the Gauss series for the hypergeometric factor starts to
-# lose digits, and a prob of 0.95, where its argument is small but its size
+# Sizes from 10, past the size of about 8 where the Gauss series for the
+# hypergeometric factor starts to lose digits, and a prob of 0.95, where its argument is small but its size
 # times the argument is not. Half-integer sizes are left out: R returns -Inf
 # for some of them, so test/crps/discrete.jl checks those by brute-force
 # summation instead. Past a size of about 1e6 R's factor drifts, so the grid

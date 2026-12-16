@@ -125,7 +125,7 @@ end
     rtol = 1.0e-9
 
     # The Gauss series for the hypergeometric factor loses digits from a size
-    # of about 15 and returns NaN from about 100. Reference: crps_nbinom(y,
+    # of about 8 and returns NaN from about 100. Reference: crps_nbinom(y,
     # size, prob) in R scoringRules, which brute-force summation agrees with
     # to 1e-12.
     @test crps(NegativeBinomial(40.0, 0.3), 5.0) ≈ 78.4150319255607 rtol = rtol
@@ -177,12 +177,13 @@ end
         @test _f21_nbinom(a, Z) === _₂F₁(a, 0.5, 2.0, -Z)
     end
     # Elsewhere, against `₂F₁(a, ½; 2; −Z)` from its Euler integral in 200-bit
-    # arithmetic. The first ten take the Pfaff series, the rest the Laguerre
+    # arithmetic. The first eleven take the Pfaff series, the rest the Laguerre
     # rule; the comment gives the Gauss series' relative error where it is
     # above 1e-14.
     for (a, Z, ref) in (
             (12.5, 0.72, 0.37481815421096387),   # 2.2e-13
             (15.8, 0.72, 0.33404367747997743),   # 3.5e-11
+            (19.96, 2.568, 0.15979354696588188), # 4.7e-14
             (16.0, 1.0, 0.2837910598522961),
             (19.0, 0.56, 0.3434993119452377),    # 1.1e-12
             (16.0, 8.4, 0.09948463718372556),
@@ -222,10 +223,11 @@ end
         end
     end
     # Sizes 14 to 50 with a `prob` near 0.9, where the series has already lost
-    # digits but not yet failed: 1e-10 at size 14.5 and `Z = 0.72`, 4e-11 at
-    # size 15 and `a·Z = 11`, 4e-7 at size 28.5 and `a·Z = 18`. The Laguerre rule loses digits below `a·log1p(Z) =
-    # 36` in the same way, 6e-11 at size 50 and 20.5. Here the score is within
-    # 3e-14 of the lattice sum.
+    # digits but not yet failed. With the series there, the score is out by up
+    # to 1e-10 at size 14.5 and `Z = 0.72`, 4e-11 at size 15 and `a·Z = 11`,
+    # and 4e-7 at size 28.5 and `a·Z = 18`. The Laguerre rule loses digits
+    # below `a·log1p(Z) = 36` in the same way: used at 20.5, it puts the score
+    # 6e-11 out at size 50. Here the score is within 3e-14 of the lattice sum.
     for (r, p) in (
             (14.0, 0.8654), (14.5, 0.8654), (14.85, 0.8665),
             (15.0, 0.87), (20.0, 0.9), (25.0, 0.78), (25.0, 0.88),
