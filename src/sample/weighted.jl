@@ -291,8 +291,24 @@ function twes(
     end
     v_y = v(y)
     v_dat = stack(v, eachcol(X))
+    _check_chained(v_dat, v_y)
     wv = _w_helper(v_dat, w)
     return _esC_xy(v_y, v_dat, wv) - 0.5 * _esC_xx(v_dat, wv)
+end
+
+# The distance loops index the chained observation over the rows of the
+# chained ensemble under `@inbounds`, so a chaining function that keeps a
+# different number of coordinates for each, or returns offset axes, must throw.
+function _check_chained(v_dat::AbstractMatrix, v_y::AbstractVector)
+    size(v_dat, 1) == length(v_y) || throw(
+        DimensionMismatch(
+            "chain_func returned length $(length(v_y)) for y but " *
+                "$(size(v_dat, 1)) for the members of X"
+        )
+    )
+    (_one_based(v_dat) && _one_based(v_y)) ||
+        throw(ArgumentError("chain_func must return vectors with one-based axes"))
+    return nothing
 end
 
 # ---------------------------------------------------------------------------
@@ -524,6 +540,7 @@ function twmmds(
     end
     v_y = v(y)
     v_dat = stack(v, eachcol(X))
+    _check_chained(v_dat, v_y)
     wv = _w_helper(v_dat, w)
     return 0.5 * _mmdsC_xx(v_dat, wv) - _mmdsC_xy(v_y, v_dat, wv)
 end
