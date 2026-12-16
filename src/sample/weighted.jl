@@ -204,7 +204,7 @@ function _mv_chain_default(z::AbstractVector, a::AbstractVector, b::AbstractVect
 end
 
 # Returns 1.0 if every component of z is strictly inside (a_i, b_i), else 0.0,
-# and `missing` if any component is missing (R returns NA).
+# or `missing` if any component is missing.
 function _mv_weight_default(z::AbstractVector, a::AbstractVector, b::AbstractVector)
     any(ismissing, z) && return missing
     return Float64(all(a .< z .< b))
