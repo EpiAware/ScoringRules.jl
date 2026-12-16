@@ -148,8 +148,8 @@ end
     @test crps(NegativeBinomial(2.5, 0.3), 5.0) ≈ 0.9502816784913554 rtol = rtol
     @test crps(NegativeBinomial(10.5, 0.7), 5.0) ≈ 0.6707050848143765 rtol = rtol
 
-    # From a size of about 1e6 R's own hypergeometric factor drifts, by 9e-9
-    # here and 7e-3 at a size of 1e12, so these are brute-force sums as above.
+    # From a size of about 1e6 R's score drifts, by 9e-9 here and 7e-3 at a
+    # size of 1e12, so these are brute-force sums as above.
     # The closed form keeps about 1e-9 at 1e12, where it subtracts terms of
     # order 1e12 to leave one of order 1e5.
     @test crps(NegativeBinomial(2.1e6, 0.5), 2.1e6) ≈ 478.93217393518677 rtol = rtol

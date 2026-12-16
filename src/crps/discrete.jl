@@ -151,7 +151,8 @@ function _f21_nbinom_laguerre(a::Real, Z::Real)
         e < Z || continue
         s += weights[i] * sqrt(u / e) * exp(u) * sqrt(1 - e / Z)
     end
-    # `√a·√Z` rather than `√(aZ)`, which overflows for a `prob` below 1e-154.
+    # `√a·√Z` rather than `√(aZ)`, since `a·Z` overflows for a `prob` below
+    # about 1.5e-154·√a while `Z` itself is still finite.
     return 2 * s / (π * sqrt(a) * sqrt(Z))
 end
 
