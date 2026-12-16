@@ -97,16 +97,19 @@ crps(d::Poisson, y::Real) = _crps_pois(y, d.λ)
 
 # `₂F₁(a, ½; 2; −Z)` for `Z ≥ 0`.
 #
-# `HypergeometricFunctions` is within about 1e-13 of a 128-bit reference while
-# `a < 16` or `a·Z < 6`, which covers sizes below 15 and a `prob` near one.
-# Past that it loses digits fast: 1e-10 at `a·Z ≈ 20`, 3e2 at `a = 61,
-# Z = 0.56`, NaN from `a ≈ 100` at the `Z ≈ 31` of a `prob = 0.3` forecast.
-# There the factor is taken by one of two sums whose terms are all positive.
-# The closed form needs it to full relative accuracy: it subtracts terms of
-# the size of the variance to leave a score of the size of the standard
-# deviation.
+# `HypergeometricFunctions` is within 5e-14 of the two sums below for
+# `a < 9`, for `a < 16` with `Z ≥ 2`, and wherever `a·Z < 6`. That covers
+# sizes below 8, sizes below 15 with a `prob` below about 0.73, and a `prob`
+# near one. Past that it loses digits fast: 9e-11 at `a = 15.8, Z = 0.72`,
+# 1e-10 at `a·Z ≈ 20`, 3e2 at `a = 61, Z = 0.56`, NaN from `a ≈ 100` at the
+# `Z ≈ 31` of a `prob = 0.3` forecast. There the factor is taken by one of
+# two sums whose terms are all positive. The closed form needs it to full
+# relative accuracy: it subtracts terms of the size of the variance to leave
+# a score of the size of the standard deviation. Below `a = 16` the sums are
+# used only for `Z < 2`, where the series loses its digits; at larger `Z` they
+# would be no more accurate and take thousands of terms.
 function _f21_nbinom(a::Real, Z::Real)
-    (a >= 16 && a * Z >= 6) || return _₂F₁(a, 0.5, 2.0, -Z)
+    (a >= 9 && a * Z >= 6 && (a >= 16 || Z < 2)) || return _₂F₁(a, 0.5, 2.0, -Z)
     return a * log1p(Z) >= 36 ? _f21_nbinom_laguerre(a, Z) : _f21_nbinom_pfaff(a, Z)
 end
 
@@ -153,7 +156,7 @@ end
 # Pfaff's transformation, `₂F₁(a, ½; 2; −Z) = (1+Z)^{−a} ₂F₁(a, 3/2; 2; w)`
 # with `w = Z/(1+Z)`, whose series has positive terms. It needs about
 # `a·Z + 37(1+Z)` of them, a few hundred where `_f21_nbinom` uses it
-# (`a ≥ 16` and `a·log1p(Z) < 36`, so `Z < 8.5`).
+# (`Z < 8.5` from `a ≥ 16` and `a·log1p(Z) < 36`, or `Z < 2`).
 function _f21_nbinom_pfaff(a::Real, Z::Real)
     w = Z / (1 + Z)
     t = one(float(a) * float(Z))

@@ -168,19 +168,21 @@ end
     using Distributions
     using ScoringRules: _f21_nbinom, _₂F₁
 
-    # Below `a = 16` or `a·Z = 6` the series is within about 1e-13 and is
-    # used as it is.
+    # For `a < 9`, for `a < 16` with `Z ≥ 2`, and below `a·Z = 6` the series
+    # is within 5e-14 and is used as it is.
     for (a, Z) in (
-            (2.0, 1.0e6), (10.5, 31.1), (14.5, 0.5), (15.99, 1.0e3),
-            (1001.0, 5.0e-3), (1.0e6, 5.0e-6),
+            (2.0, 1.0e6), (8.9, 0.72), (10.5, 31.1), (14.5, 2.5),
+            (15.99, 1.0e3), (12.0, 0.45), (1001.0, 5.0e-3), (1.0e6, 5.0e-6),
         )
         @test _f21_nbinom(a, Z) === _₂F₁(a, 0.5, 2.0, -Z)
     end
     # Elsewhere, against `₂F₁(a, ½; 2; −Z)` from its Euler integral in 200-bit
-    # arithmetic. The first eight take the Pfaff series, the rest the Laguerre
+    # arithmetic. The first ten take the Pfaff series, the rest the Laguerre
     # rule; the comment gives the Gauss series' relative error where it is
     # above 1e-14.
     for (a, Z, ref) in (
+            (12.5, 0.72, 0.37481815421096387),   # 2.2e-13
+            (15.8, 0.72, 0.33404367747997743),   # 3.5e-11
             (16.0, 1.0, 0.2837910598522961),
             (19.0, 0.56, 0.3434993119452377),    # 1.1e-12
             (16.0, 8.4, 0.09948463718372556),
@@ -219,12 +221,13 @@ end
             end
         end
     end
-    # Sizes 15 to 50 with a `prob` near 0.9, where the series has already lost
-    # digits but not yet failed: 4e-11 at size 15 and `a·Z = 11`, 4e-7 at size
-    # 28.5 and `a·Z = 18`. The Laguerre rule loses digits below `a·log1p(Z) =
+    # Sizes 14 to 50 with a `prob` near 0.9, where the series has already lost
+    # digits but not yet failed: 1e-10 at size 14.5 and `Z = 0.72`, 4e-11 at
+    # size 15 and `a·Z = 11`, 4e-7 at size 28.5 and `a·Z = 18`. The Laguerre rule loses digits below `a·log1p(Z) =
     # 36` in the same way, 6e-11 at size 50 and 20.5. Here the score is within
     # 3e-14 of the lattice sum.
     for (r, p) in (
+            (14.0, 0.8654), (14.5, 0.8654), (14.85, 0.8665),
             (15.0, 0.87), (20.0, 0.9), (25.0, 0.78), (25.0, 0.88),
             (28.5, 0.88), (29.5, 0.88), (50.0, 0.88), (50.0, 0.9),
         )
