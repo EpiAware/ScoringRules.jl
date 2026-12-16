@@ -51,9 +51,9 @@ defaults).
 module ADFixtures
 
 using ScoringRules
-using Distributions: Beta, Exponential, Gamma, GeneralizedExtremeValue,
+using Distributions: Beta, Binomial, Exponential, Gamma, GeneralizedExtremeValue,
     GeneralizedPareto, Laplace, LogLogistic, Logistic,
-    MixtureModel, Normal, Poisson, TDist, censored, truncated
+    MixtureModel, NegativeBinomial, Normal, Poisson, TDist, censored, truncated
 using ADTypes: ADTypes, AutoForwardDiff, AutoReverseDiff, AutoMooncake,
     AutoMooncakeForward, AutoEnzyme
 using DifferentiationInterface: DifferentiationInterface, Constant
@@ -283,6 +283,18 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         "Poisson crps",
         (θ, obs) -> sum(y -> crps(Poisson(θ[1]), y), obs),
         [3.0], (Constant([-1.5, 0.0, 2.0, 3.0, 5.0]),)
+    )
+
+    _push!(
+        "NegativeBinomial crps",
+        (θ, obs) -> sum(y -> crps(NegativeBinomial(θ[1], θ[2]), y), obs),
+        [5.0, 0.4], (Constant([-1.5, 0.0, 0.5, 3.0, 8.2]),)
+    )
+
+    _push!(
+        "Binomial crps",
+        (θ, obs) -> sum(y -> crps(Binomial(10, θ[1]), y), obs),
+        [0.4], (Constant([-1.5, 0.0, 2.0, 5.0, 12.0]),)
     )
 
     # --- generic (any UnivariateDistribution) logs/dss, via the analytic
