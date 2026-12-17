@@ -76,6 +76,10 @@ infinite and negative weights but returns `NaN` for an all-zero weight vector.
 Both sample `crps` and `es` accept `method = :fair` to compute the finite-ensemble unbiased estimators of Ferro (2014) and Krüger et al. (2021) for unweighted ensembles with at least two members (`m >= 2`).
 R's `scoringRules` v1.1.3 provides only the empirical (`:edf`) and kernel density (`:kde`) estimators, so `method = :fair` is an extension in ScoringRules.jl.
 
+## Weighted interval score
+
+`wis`, `wis_components` and `interval_score_components` are extensions: R `scoringRules` has neither a weighted interval score nor a split of the interval score into its parts. Their values match `wis` and the internal `interval_score` of the R package `scoringutils` (version 2.1.2). With its default `weigh = TRUE`, that `interval_score` is the interval score here multiplied by ``(1 - \mathrm{level})/2``.
+
 ## Parameter conventions
 
 The following parameter conventions differ from R's function arguments:
