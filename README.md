@@ -79,7 +79,8 @@ full list of supported families and scores.
   weighted scoring rules provided here, and of the values the test suite
   validates against.
 - [scoringutils](https://github.com/epiforecasts/scoringutils) (R) — applied
-  forecast-evaluation utilities built on top of `scoringRules`.
+  forecast-evaluation utilities built on top of `scoringRules`; the reference
+  for `wis` and the interval score components, which `scoringRules` lacks.
 - [Distributions.jl](https://github.com/JuliaStats/Distributions.jl) — supplies
   the distribution types that the parametric scores dispatch on.
 - [CensoredDistributions.jl](https://github.com/EpiAware/CensoredDistributions.jl)
