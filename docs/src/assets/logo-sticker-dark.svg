@@ -1,43 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 231" width="200" height="231"
-     role="img" aria-label="ScoringRules.jl hex sticker">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 230.94" role="img" aria-label="ScoringRules.jl logo">
   <title>ScoringRules.jl</title>
-  <!-- Hex-sticker form of the logo: the CRPS picture in the upper part of the
-       hexagon and the "ScoringRules.jl" wordmark in the bottom band, matching the
-       Julia hex-sticker convention (cf. epiforecasts/EpiBranch.jl). The graphic-only
-       mark in logo.svg is used for the docs sidebar, where the framework already
-       renders the package name; this sticker is for README heroes, slides and
-       actual stickers. -->
-  <defs>
-    <linearGradient id="crps" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#4063d8" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#389826" stop-opacity="0.5"/>
-    </linearGradient>
-  </defs>
-
-  <!-- hexagon frame -->
-  <path d="M100 3 L8 60.75 L8 170.25 L100 228 L192 170.25 L192 60.75 Z"
-        fill="#1a1a2e" stroke="#e8e8f0" stroke-width="5" stroke-linejoin="round"/>
-
-  <!-- CRPS area between the CDF and the step -->
-  <path d="M60 141 C 111 141, 89 42, 140 42 L 100 42 L 100 141 Z"
-        fill="url(#crps)"/>
-
-  <!-- forecast CDF F(x): a symmetric S centred on the observation -->
-  <path d="M60 141 C 111 141, 89 42, 140 42"
-        fill="none" stroke="#4063d8" stroke-width="7.5"
-        stroke-linecap="round"/>
-
-  <!-- observation step function 1{x >= y} -->
-  <path d="M60 141 L 100 141 L 100 42 L 140 42"
-        fill="none" stroke="#cb3c33" stroke-width="6"
-        stroke-linecap="round" stroke-linejoin="round"/>
-
-  <!-- the observation y -->
-  <circle cx="100" cy="141" r="7" fill="#cb3c33" stroke="#1a1a2e" stroke-width="2.5"/>
-
-  <!-- wordmark in the bottom band -->
-  <text x="100" y="174" text-anchor="middle"
-        font-family="'DejaVu Sans', Helvetica, Arial, sans-serif"
-        font-weight="700" font-size="14" letter-spacing="0"
-        fill="#e8e8f0">ScoringRules.jl</text>
+  <desc>A predictive CDF in sky blue against the emerald step function of an observation, marked in rose, with the CRPS discrepancy between them shaded violet, in a slate hexagon.</desc>
+  <polygon points="100.0,3.0 197.4,59.24 197.4,171.71 100.0,227.94 2.6,171.71 2.6,59.24" fill="#1e293b" stroke="#94a3b8" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M 40,52 H 160" fill="none" stroke="#64748b" stroke-width="2.0" stroke-dasharray="4.0 4.0" stroke-linecap="round" opacity="0.8"/>
+    <path d="M 40,128 H 160" fill="none" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M 40.0,128.0 C 78.0,128.0 84.0,90.0 100.0,90.0 L 100,128 Z" fill="#8b5cf6" fill-opacity="0.3"/>
+    <path d="M 100,90 C 116.0,90.0 122.0,52.0 160.0,52.0 L 100,52 Z" fill="#8b5cf6" fill-opacity="0.3"/>
+    <path d="M 40.0,128.0 L 100.0,128.0 L 100.0,52.0 L 160.0,52.0" fill="none" stroke="#10b981" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 40.0,128.0 C 78.0,128.0 84.0,90.0 100.0,90.0 C 116.0,90.0 122.0,52.0 160.0,52.0" fill="none" stroke="#0ea5e9" stroke-width="5.0" stroke-linecap="round"/>
+    <circle cx="100" cy="128" r="6.0" fill="#f43f5e" stroke="#1e293b" stroke-width="2.0"/>
+  <text x="100" y="164" text-anchor="middle" textLength="148" lengthAdjust="spacingAndGlyphs" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="600" fill="#e2e8f0">ScoringRules.jl</text>
 </svg>
