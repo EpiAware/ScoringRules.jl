@@ -267,7 +267,7 @@ end
 
     for (i, y) in enumerate(ys)
         @testset "y = $y" begin
-            for c in (wis_components(levels, q, y), wis_components(lower, upper, 5.0, y, coverage))
+            for c in (decompose(wis, levels, q, y), decompose(wis, lower, upper, 5.0, y, coverage))
                 @test c.dispersion ≈ wis_ref[i, 2] rtol = rtol atol = atol
                 @test c.overprediction ≈ wis_ref[i, 3] rtol = rtol atol = atol
                 @test c.underprediction ≈ wis_ref[i, 4] rtol = rtol atol = atol
@@ -275,7 +275,7 @@ end
             @test wis(levels, q, y) ≈ wis_ref[i, 1] rtol = rtol
             @test wis(lower, upper, 5.0, y, coverage) ≈ wis_ref[i, 1] rtol = rtol
 
-            c = interval_score_components(2.0, 8.0, y, 0.8)
+            c = decompose(interval_score, 2.0, 8.0, y, 0.8)
             @test c.dispersion ≈ is_ref[i, 2] rtol = rtol
             @test c.overprediction ≈ is_ref[i, 3] rtol = rtol atol = atol
             @test c.underprediction ≈ is_ref[i, 4] rtol = rtol atol = atol
@@ -309,17 +309,17 @@ end
     levels = [0.1, 0.25, 0.5, 0.75, 0.9]
     q = [-1.28, -0.67, 0.0, 0.67, 1.28]
     for y in (-2.0, -1.28, -0.3, 0.0, 0.9, 1.28, 3.5)
-        c = wis_components(levels, q, y)
+        c = decompose(wis, levels, q, y)
         @test c isa NamedTuple{(:dispersion, :overprediction, :underprediction), NTuple{3, Float64}}
         @test sum(c) == wis(levels, q, y)
         @test c.overprediction == 0 || c.underprediction == 0
 
-        ci = interval_score_components(-1.28, 1.28, y, 0.8)
+        ci = decompose(interval_score, -1.28, 1.28, y, 0.8)
         @test sum(ci) ≈ interval_score(-1.28, 1.28, y, 0.8) rtol = 1.0e-14
     end
 
     # Integer inputs are scored as floating point, as interval_score does.
-    c = interval_score_components(UInt32(1), UInt32(3), UInt32(5), 0.8)
+    c = decompose(interval_score, UInt32(1), UInt32(3), UInt32(5), 0.8)
     @test c.dispersion == 2.0
     @test c.overprediction == 0.0
     @test c.underprediction ≈ 20.0 rtol = 1.0e-14
@@ -328,9 +328,9 @@ end
 
     # The return type follows from the argument types.
     @inferred wis(levels, q, 0.3)
-    @inferred wis_components(levels, q, 0.3)
-    @inferred wis_components([-1.28], [1.28], 0.0, 0.3, [0.8])
-    @inferred interval_score_components(-1.28, 1.28, 0.3, 0.8)
+    @inferred decompose(wis, levels, q, 0.3)
+    @inferred decompose(wis, [-1.28], [1.28], 0.0, 0.3, [0.8])
+    @inferred decompose(interval_score, -1.28, 1.28, 0.3, 0.8)
 end
 
 @testitem "wis and interval score components validate their input" tags = [:sample] begin
@@ -342,7 +342,7 @@ end
     @test_throws ArgumentError wis([1.0], [3.0], 2.0, 2.5, [1.0])
     @test_throws ArgumentError wis([1.0], [3.0], 2.0, 2.5, [0.0])
     @test_throws ArgumentError wis([3.0], [1.0], 2.0, 2.5, [0.5])
-    @test_throws ArgumentError wis_components([3.0], [1.0], 2.0, 2.5, [0.5])
+    @test_throws ArgumentError decompose(wis, [3.0], [1.0], 2.0, 2.5, [0.5])
 
     # Quantile form.
     @test_throws DimensionMismatch wis([0.1, 0.5, 0.9], [1.0, 2.0], 2.5)
@@ -365,9 +365,15 @@ end
     @test_throws "one-to-one" wis(near, [1.0, 3.0, 1.0, 3.0, 1.0, 3.0, 2.0], 2.5)
     # Quantiles that cross.
     @test_throws ArgumentError wis([0.1, 0.5, 0.9], [3.0, 2.0, 1.0], 2.5)
-    @test_throws ArgumentError wis_components([0.1, 0.5, 0.9], [3.0, 2.0, 1.0], 2.5)
+    @test_throws ArgumentError decompose(wis, [0.1, 0.5, 0.9], [3.0, 2.0, 1.0], 2.5)
 
-    @test_throws ArgumentError interval_score_components(3.0, 1.0, 2.0, 0.8)
-    @test_throws ArgumentError interval_score_components(1.0, 3.0, 2.0, 1.0)
-    @test_throws ArgumentError interval_score_components(1.0, 3.0, 2.0, 0.0)
+    @test_throws ArgumentError decompose(interval_score, 3.0, 1.0, 2.0, 0.8)
+    @test_throws ArgumentError decompose(interval_score, 1.0, 3.0, 2.0, 1.0)
+    @test_throws ArgumentError decompose(interval_score, 1.0, 3.0, 2.0, 0.0)
+
+    # A score without a split, or a split called with arguments its score does
+    # not take, is a missing method.
+    @test_throws MethodError decompose(crps, [1.0, 2.0, 3.0], 2.5)
+    @test_throws MethodError decompose(quantile_score, [0.1, 0.9], [1.0, 3.0], 2.5)
+    @test_throws MethodError decompose(wis, [0.1, 0.5, 0.9], [1.0, 2.0, 3.0])
 end

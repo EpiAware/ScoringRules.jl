@@ -60,8 +60,8 @@ export weight_function, chaining_function
 # Censored and conditional likelihood scores for ensembles
 export clogs
 # Quantile / interval scores and the ranked probability score
-export quantile_score, interval_score, interval_score_components, rps
-export wis, wis_components
+export quantile_score, interval_score, rps
+export wis, decompose
 # Distribution types provided here (not in Distributions.jl)
 export LogLaplace, TwoPieceNormal, TwoPieceExponential, BoundaryMass
 
