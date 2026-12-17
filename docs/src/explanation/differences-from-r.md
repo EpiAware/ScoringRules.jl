@@ -78,7 +78,7 @@ R's `scoringRules` v1.1.3 provides only the empirical (`:edf`) and kernel densit
 
 ## Weighted interval score
 
-`wis`, `wis_components` and `interval_score_components` are extensions: R `scoringRules` has neither a weighted interval score nor a split of the interval score into its parts. Their values match `wis` and the internal `interval_score` of the R package `scoringutils` (version 2.1.2). With its default `weigh = TRUE`, that `interval_score` is the interval score here multiplied by ``(1 - \mathrm{level})/2``.
+`wis`, `wis_components` and `interval_score_components` are extensions: R `scoringRules` has neither a weighted interval score nor a split of the interval score into its parts. Their values match `wis` and the internal `interval_score` of the R package `scoringutils` (version 2.1.2). With its default `weigh = TRUE`, that `interval_score` is the interval score here multiplied by ``(1 - \mathrm{level})/2``. `wis` here needs a median forecast, at quantile level 0.5 in the quantile form, and throws without one; scoringutils `wis` scores intervals without a median by dropping the median term and dividing by ``K`` instead of ``K + 1/2``.
 
 ## Parameter conventions
 
