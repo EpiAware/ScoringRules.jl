@@ -33,6 +33,12 @@ Above a mean of ``5 \times 10^4`` (``2\lambda > 10^5``), R's `besselI(x, nu, exp
 
 ScoringRules.jl uses a large-argument expansion for the scaled Bessel functions and a saddle-point form for the Poisson mass once ``2\lambda \ge 10^6``. Scores stay finite and accurate up to a mean of about ``10^{28}``; beyond that the Poisson CDF throws a `DomainError`.
 
+## Negative binomial CRPS at large sizes
+
+The negative binomial CRPS needs the hypergeometric factor ``{}_2F_1(r + 1, \tfrac{1}{2}; 2; -z)`` with ``z = 4(1 - p)/p^2``. For an integer size R's `crps_nbinom` evaluates it through Euler's transformation, a polynomial of degree ``r - 1``, and where that result is not finite it falls back to other transformations from the `hypergeo` package. Its result loses accuracy as the size ``r`` grows. From a size of about ``10^6`` R drifts from the exact score: with ``y`` at the mean and ``p = 0.5`` it is out by ``1.8 \times 10^{-9}`` relative at ``r = 10^6``, and at ``r = 10^{12}`` it returns 328088.9 where a brute-force sum over the distribution gives 330494.6. At ``p = 0.9999`` it returns `NA` from a size of about ``1.8 \times 10^6``, and at ``p = 0.999`` from about ``1.8 \times 10^5``.
+
+ScoringRules.jl keeps the Gauss series only where it is within ``5 \times 10^{-14}``: for ``r + 1 < 9``, for ``r + 1 < 16`` with ``z \ge 2``, and wherever ``(r + 1) z < 6``. Elsewhere it uses the Pfaff transformation, a series of positive terms only, and for the largest arguments a Gauss-Laguerre rule on the Euler integral. Its scores agree with brute-force sums to ``3 \times 10^{-12}`` relative up to a size of ``10^6`` and to ``1.5 \times 10^{-9}`` at ``10^{12}``. Where R returns a score at an integer size, the two packages agree below a size of about ``10^6`` and differ above it.
+
 ## GEV moments near the Gumbel limit
 
 `dss` needs the GEV mean ``\mu + \sigma(\Gamma(1-\xi) - 1)/\xi`` and variance ``\sigma^2(\Gamma(1-2\xi) - \Gamma(1-\xi)^2)/\xi^2``. Both numerators vanish as ``\xi \to 0``, so evaluating the expressions as written cancels. R's `dss_gev` and `Distributions.jl` both do so and switch to the Gumbel moments only once ``|\xi|`` is below a tiny threshold. Just above that threshold the score is wrong: at ``\xi = 10^{-8}``, ``y = 1.3`` both give 1.033 where the Gumbel value is 0.815, at ``\xi = 10^{-5}`` R is out by about ``2 \times 10^{-7}``, and at ``\xi = 10^{-12}`` R returns `NaN`.
