@@ -540,15 +540,14 @@ As for [`wis`](@ref).
 # Returns
 A `NamedTuple` `(; dispersion, overprediction, underprediction)` whose
 entries sum to the score:
-- `dispersion`      — the weighted mean of the
-                      [`interval_score_components`](@ref) dispersions,
-                      with weight (1-level)/2 on each interval and 1/2 on
-                      the median, whose width is zero.
-- `overprediction`  — the same weighted mean of the overprediction penalties,
-                      with `max(median - y, 0)` as the median's: the forecast
-                      was too high.
+- `dispersion`      — the [`interval_score_components`](@ref) dispersions,
+                      each weighted by (1-level)/2, summed and divided by
+                      K + 1/2 for K intervals. The median has no width.
+- `overprediction`  — the overprediction penalties weighted and divided in
+                      the same way, with `max(median - y, 0)` added at
+                      weight 1/2: the forecast was too high.
 - `underprediction` — likewise for the underprediction penalties, with
-                      `max(y - median, 0)` as the median's: the forecast was
+                      `max(y - median, 0)` at weight 1/2: the forecast was
                       too low.
 
 These are the `dispersion`, `overprediction` and `underprediction` that R

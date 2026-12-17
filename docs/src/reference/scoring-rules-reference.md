@@ -288,7 +288,7 @@ wis([-0.674, -1.282], [0.674, 1.282], 0.0, 1.5, [0.5, 0.8])
 wis([0.1, 0.25, 0.5, 0.75, 0.9], [-1.282, -0.674, 0.0, 0.674, 1.282], 1.5)
 ```
 
-`wis_components` returns the same split as `interval_score_components`, averaged with the WIS weights:
+`wis_components` returns the same split as `interval_score_components`, with each part weighted and divided by ``K + 1/2`` as in the sum above:
 
 ```@example ref
 wis_components([0.1, 0.25, 0.5, 0.75, 0.9], [-1.282, -0.674, 0.0, 0.674, 1.282], 1.5)
