@@ -148,7 +148,7 @@ A forecast given as a median and several central intervals, or as a set of quant
 wis([0.05, 0.25, 0.5, 0.75, 0.95], [-1.645, -0.674, 0.0, 0.674, 1.645], 0.5)
 ```
 
-`interval_score_components` and `wis_components` split these scores into dispersion, overprediction and underprediction.
+`decompose(interval_score, ...)` and `decompose(wis, ...)` split these scores into dispersion, overprediction and underprediction.
 
 ## Multivariate ensembles
 

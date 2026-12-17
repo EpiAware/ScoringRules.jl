@@ -80,7 +80,8 @@ full list of supported families and scores.
   validates against.
 - [scoringutils](https://github.com/epiforecasts/scoringutils) (R) — applied
   forecast-evaluation utilities built on top of `scoringRules`; the reference
-  for `wis` and the interval score components, which `scoringRules` lacks.
+  for `wis` and for the split of the interval scores by `decompose`, which
+  `scoringRules` lacks.
 - [Distributions.jl](https://github.com/JuliaStats/Distributions.jl) — supplies
   the distribution types that the parametric scores dispatch on.
 - [CensoredDistributions.jl](https://github.com/EpiAware/CensoredDistributions.jl)

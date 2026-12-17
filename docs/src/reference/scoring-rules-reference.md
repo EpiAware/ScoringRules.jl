@@ -264,10 +264,10 @@ In this package the `level` argument is the nominal *coverage* ``1 - \alpha``
 interval_score(-1.645, 1.645, 0.5, 0.9)
 ```
 
-`interval_score_components` splits the score into the width of the interval (`dispersion`) and the penalties for an observation below it (`overprediction`) or above it (`underprediction`). The three parts sum to the score:
+`decompose(interval_score, ...)` splits the score into the width of the interval (`dispersion`) and the penalties for an observation below it (`overprediction`) or above it (`underprediction`). The three parts sum to the score:
 
 ```@example ref
-interval_score_components(-1.645, 1.645, 2.5, 0.9)
+decompose(interval_score, -1.645, 1.645, 2.5, 0.9)
 ```
 
 ### Weighted interval score
@@ -288,10 +288,10 @@ wis([-0.674, -1.282], [0.674, 1.282], 0.0, 1.5, [0.5, 0.8])
 wis([0.1, 0.25, 0.5, 0.75, 0.9], [-1.282, -0.674, 0.0, 0.674, 1.282], 1.5)
 ```
 
-`wis_components` returns the same split as `interval_score_components`, with each part weighted and divided by ``K + 1/2`` as in the sum above:
+`decompose(wis, ...)` returns the same split as `decompose(interval_score, ...)`, with each part weighted and divided by ``K + 1/2`` as in the sum above:
 
 ```@example ref
-wis_components([0.1, 0.25, 0.5, 0.75, 0.9], [-1.282, -0.674, 0.0, 0.674, 1.282], 1.5)
+decompose(wis, [0.1, 0.25, 0.5, 0.75, 0.9], [-1.282, -0.674, 0.0, 0.674, 1.282], 1.5)
 ```
 
 ## Ranked probability score
