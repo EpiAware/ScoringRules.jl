@@ -450,8 +450,9 @@ function _quantiles_to_intervals(q_levels::AbstractVector, q_forecasts::Abstract
     order = sortperm(levels[others])
     lo_idx = others[order[1:(end ÷ 2)]]
     hi_idx = others[reverse(order)[1:(end ÷ 2)]]
-    # Two lower levels within the tolerance of one upper level both find a
-    # partner above, so check that the levels also pair up one-to-one.
+    # A level can lie within the tolerance of more than one partner, so every
+    # level having a partner does not mean the sorted levels pair up; an odd
+    # count of non-median levels cannot pair up at all.
     one_to_one = iseven(length(others)) && all(
         abs(levels[l] + levels[h] - 1) <= _LEVEL_PAIR_TOL for (l, h) in zip(lo_idx, hi_idx)
     )

@@ -356,6 +356,13 @@ end
     @test_throws "[0.25, 0.7]" wis([0.25, 0.5, 0.7], [1.0, 2.0, 3.0], 2.5)
     # Two lower levels within the pairing tolerance of one upper level.
     @test_throws "one-to-one" wis([0.1, 0.1 + 1.0e-12, 0.5, 0.9], [1.0, 1.0, 2.0, 3.0], 2.5)
+    # Every level has a partner within the tolerance, but sorted outermost to
+    # innermost the middle pair is 1.2e-10 away from summing to one.
+    near = [
+        0.15 - 1.2e-10, 0.85 + 1.2e-10, 0.15 + 0.6e-10, 0.85 + 0.6e-10,
+        0.15 + 1.2e-10, 0.85 - 1.2e-10, 0.5,
+    ]
+    @test_throws "one-to-one" wis(near, [1.0, 3.0, 1.0, 3.0, 1.0, 3.0, 2.0], 2.5)
     # Quantiles that cross.
     @test_throws ArgumentError wis([0.1, 0.5, 0.9], [3.0, 2.0, 1.0], 2.5)
     @test_throws ArgumentError wis_components([0.1, 0.5, 0.9], [3.0, 2.0, 1.0], 2.5)
