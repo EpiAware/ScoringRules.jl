@@ -206,7 +206,9 @@ end
 # Returns 1.0 if every component of z is strictly inside (a_i, b_i), else 0.0,
 # or `missing` if any component is missing.
 function _mv_weight_default(z::AbstractVector, a::AbstractVector, b::AbstractVector)
-    any(ismissing, z) && return missing
+    for zi in z
+        ismissing(zi) && return missing
+    end
     return Float64(all(a .< z .< b))
 end
 
