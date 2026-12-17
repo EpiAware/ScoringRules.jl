@@ -421,7 +421,7 @@ end
 const _LEVEL_PAIR_TOL = 1.0e-10
 
 # Splits quantile levels and forecasts into the median and the central
-# intervals, ordered from the narrowest interval to the widest.
+# intervals, ordered from the widest interval to the narrowest.
 function _quantiles_to_intervals(q_levels::AbstractVector, q_forecasts::AbstractVector)
     length(q_levels) == length(q_forecasts) ||
         throw(DimensionMismatch("q_levels and q_forecasts must have the same length"))
