@@ -272,7 +272,7 @@ interval_score_components(-1.645, 1.645, 2.5, 0.9)
 
 ### Weighted interval score
 
-The weighted interval score (Bracher et al. 2021) combines a median forecast ``m`` and ``K`` central prediction intervals at levels ``\alpha_1, \ldots, \alpha_K``:
+The weighted interval score (Bracher et al. 2021) combines a median forecast ``m`` and ``K`` central prediction intervals with coverage levels ``1 - \alpha_1, \ldots, 1 - \alpha_K``:
 
 ```math
 \mathrm{WIS}(y) = \frac{1}{K + 1/2}\Bigl(\tfrac{1}{2}|y - m| + \sum_{k=1}^{K} \frac{\alpha_k}{2}\,\mathrm{IS}_{\alpha_k}(\ell_k, u_k, y)\Bigr)
