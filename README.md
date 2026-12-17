@@ -53,8 +53,8 @@ What that means in practice:
   forecasts alike.
 - **Multivariate scores** — energy score (`es`), variogram score (`vs`) and the
   maximum-mean-discrepancy score (`mmds`) for ensemble forecasts.
-- **Quantile and categorical scores** — `quantile_score`, `interval_score` and
-  the ranked probability score (`rps`).
+- **Quantile and categorical scores** — `quantile_score`, `interval_score`, the
+  weighted interval score (`wis`) and the ranked probability score (`rps`).
 
 All scores are negatively oriented, so a lower score is a better forecast, and
 they broadcast with the usual dot syntax.
