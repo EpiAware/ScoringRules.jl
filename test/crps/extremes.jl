@@ -49,6 +49,115 @@
     end
 end
 
+@testitem "GEV CRPS is accurate through the Gumbel limit" tags = [:crps] begin
+    using ScoringRules
+    using Distributions
+
+    # Reference: the Gumbel CRPS, which the general closed form must approach
+    # as the shape goes to zero. Values from 256-bit quadrature of the Gumbel
+    # CDF. The general form cancels two terms of size 1/ξ, so the switch to
+    # the Gumbel limit has to sit where both errors stay below 1e-7.
+    gumbel_ref = Dict(
+        0.0 => 0.322836353132628,
+        1.5 => 0.652188420933944,
+        -1.0 => 0.921533423488204,
+        -0.1 => 0.3529361345114997,
+    )
+    for (y, ref) in gumbel_ref
+        @test crps(GeneralizedExtremeValue(0.0, 1.0, 0.0), y) ≈ ref rtol = 1.0e-12
+        for ξ in (1.0e-12, 1.0e-10, 1.0e-8, 1.0e-7, -1.0e-10, -1.0e-8)
+            @test crps(GeneralizedExtremeValue(0.0, 1.0, ξ), y) ≈ ref rtol = 1.0e-7
+        end
+    end
+
+    # Just above the switch the general form must be in use: the Gumbel limit
+    # is out by about ξ/2 there. References from the closed form at 256 bits,
+    # checked against quadrature of the GEV CDF.
+    general_ref = Dict(
+        (3.0e-7, 0.0) => 0.322836399046942,
+        (3.0e-7, -0.1) => 0.35293618046248826,
+        (-3.0e-7, 0.0) => 0.322836307218332,
+        (-3.0e-7, -0.1) => 0.35293608856052905,
+        (1.0e-6, 0.0) => 0.32283650618041027,
+        (1.0e-6, -0.1) => 0.3529362876815308,
+        (-1.0e-6, 0.0) => 0.3228362000850438,
+        (-1.0e-6, -0.1) => 0.3529359813416666,
+        (1.0e-5, 0.0) => 0.3228378836193563,
+        (1.0e-5, -0.1) => 0.3529376662207171,
+        (-1.0e-5, 0.0) => 0.3228348226656915,
+        (-1.0e-5, -0.1) => 0.3529346028220752,
+    )
+    for ((ξ, y), ref) in general_ref
+        @test crps(GeneralizedExtremeValue(0.0, 1.0, ξ), y) ≈ ref rtol = 1.0e-7
+    end
+end
+
+@testitem "GPD CRPS is accurate and differentiable near shape 0" tags = [:crps] begin
+    using ScoringRules
+    using Distributions
+    using ForwardDiff: derivative
+
+    # At shape 0 the generalised Pareto is the exponential. The tolerance
+    # tracks the genuine O(shape) gap between the two, so a numerical error
+    # larger than that gap still fails.
+    for y in (0.5, 3.0)
+        ref = crps(Exponential(1.0), y)
+        @test crps(GeneralizedPareto(0.0, 1.0, 0.0), y) ≈ ref rtol = 1.0e-14
+        for ξ in (1.0e-12, 1.0e-10, 1.0e-8, -1.0e-12, -1.0e-8)
+            @test crps(GeneralizedPareto(0.0, 1.0, ξ), y) ≈ ref rtol =
+                max(1.0e-13, 10 * abs(ξ))
+        end
+    end
+
+    # The derivative in the shape must be continuous through 0. Branching on a
+    # threshold, or on `ξ == 0` (false for a dual with a zero value and a
+    # nonzero partial), loses the O(ξ) term the derivative is made of.
+    # The reference is a 256-bit central difference in the shape, so a
+    # threshold branch fails here wherever it sits.
+    let g0 = derivative(x -> crps(GeneralizedPareto(0.0, 1.0, x), 0.5), 0.0)
+        @test isfinite(g0)
+        @test g0 ≈ 0.22122464406605863 rtol = 1.0e-9
+        @test g0 ≈ derivative(x -> crps(GeneralizedPareto(0.0, 1.0, x), 0.5), 1.0e-12) rtol = 1.0e-9
+    end
+    for y in (0.3, 2.0, 7.0)
+        @test isfinite(derivative(x -> crps(GeneralizedPareto(0.0, 1.0, x), y), 0.0))
+    end
+end
+
+@testitem "an infinite observation scores Inf under every extreme-value shape" tags = [:crps] begin
+    using ScoringRules
+    using Distributions
+
+    # Wherever these scores are defined (shape below 1) the forecast has a
+    # finite mean, so an observation at infinity is infinitely far from it.
+    # The shape-zero limits would otherwise form `-Inf + Inf` or `0 * Inf`.
+    for ξ in (0.0, 1.0e-12, 1.0e-9, 0.2, -0.3), y in (Inf, -Inf)
+        @test crps(GeneralizedExtremeValue(0.5, 2.0, ξ), y) == Inf
+        @test crps(GeneralizedPareto(0.5, 2.0, ξ), y) == Inf
+    end
+    # Far above the location the Gumbel form tends to y - γ_E - log 2; it must
+    # not underflow to Inf on the way.
+    for ξ in (0.0, 1.0e-8, -1.0e-8, 1.0e-7), y in (745.0, 1000.0, 1.0e5)
+        @test crps(GeneralizedExtremeValue(0.0, 1.0, ξ), y) ≈
+            y - Base.MathConstants.eulergamma - log(2) rtol = 1.0e-12
+    end
+    @test crps(GeneralizedExtremeValue(0.0, 0.01, 1.0e-8), 10.0) ≈
+        10.0 - 0.01 * (Base.MathConstants.eulergamma + log(2)) rtol = 1.0e-12
+    # A finite observation so many scales away that the standardised value
+    # overflows scores its distance from the location.
+    for y in (1.0e300, -1.0e300)
+        @test crps(GeneralizedPareto(0.0, 1.0e-10, 0.0), y) == abs(y)
+        @test crps(GeneralizedExtremeValue(0.0, 1.0e-10, 0.0), y) == abs(y)
+    end
+    # A NaN parameter still gives NaN, as in R, rather than a valid-looking Inf.
+    for y in (Inf, -Inf)
+        @test isnan(crps(GeneralizedExtremeValue(NaN, 2.0, 0.2), y))
+        @test isnan(crps(GeneralizedExtremeValue(0.5, 2.0, NaN), y))
+        @test isnan(crps(GeneralizedPareto(NaN, 2.0, 0.2), y))
+        @test isnan(crps(GeneralizedPareto(0.5, 2.0, NaN), y))
+    end
+end
+
 @testitem "GEV dss moments stay accurate near the Gumbel limit" tags = [:crps] begin
     using ScoringRules
     using Distributions
