@@ -282,9 +282,7 @@ julia> interval_score(-1.64, 1.64, 0.5, 0.9)
 ```
 """
 function interval_score(lower::Real, upper::Real, y::Real, level::Real)
-    0 < level < 1 || throw(ArgumentError("level must lie strictly in (0, 1), got $level"))
-    lower <= upper ||
-        throw(ArgumentError("lower must not exceed upper, got lower=$lower, upper=$upper"))
+    _check_interval(lower, upper, level)
     return _ints_quantile(y, lower, upper, level)
 end
 
