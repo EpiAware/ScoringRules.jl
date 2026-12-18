@@ -26,6 +26,15 @@ value drawn uniformly from that range using `rng`.
   - Quantile forecast: the largest level whose quantile is below `y` (0 if
     none) and the smallest level whose quantile is at least `y` (1 if none).
 
+# Arguments
+
+  - `d`: a univariate distribution from `Distributions.jl`.
+  - `dat`: a vector of samples.
+  - `q_levels`, `q_forecasts`: quantile levels in (0, 1) and the quantiles at those levels.
+  - `y`: the observation.
+  - `randomise`: draw one value uniformly from the range instead of returning it.
+  - `rng`: random number generator used when `randomise = true`.
+
 # Examples
 
 ```jldoctest
@@ -34,8 +43,8 @@ julia> using Distributions, ScoringRules
 julia> pit(Normal(0, 1), 0.0)
 (0.5, 0.5)
 
-julia> pit(Poisson(2), 2)
-(0.4060058497098381, 0.6766764161830635)
+julia> round.(pit(Poisson(2), 2); digits = 4)
+(0.406, 0.6767)
 
 julia> pit([1.0, 2.0, 2.0, 3.0], 2.0)
 (0.25, 0.75)
@@ -72,7 +81,9 @@ function pit(
         randomise::Bool = false, rng::AbstractRNG = Random.default_rng()
     )
     upper = cdf(d, y)
-    lower = cdf(d, prevfloat(float(y)))
+    # Subtracting the PMF avoids relying on how `cdf` treats arguments just
+    # below an atom, and holds for atoms that are not integers.
+    lower = max(upper - pdf(d, y), zero(upper))
     return _pit_result(lower, upper, randomise, rng)
 end
 
