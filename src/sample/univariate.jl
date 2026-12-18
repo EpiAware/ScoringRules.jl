@@ -287,13 +287,19 @@ function crps(
 end
 
 """
-    logs(dat::AbstractVector{<:Real}, y::Real; bw=nothing)
+    logs(dat::AbstractVector{<:Real}, y::Real; method=:kde, bw=nothing, offset=0)
 
 Logarithmic score of an ensemble forecast `dat` (a vector of `m` simulation
-draws) at observation `y` using Gaussian kernel density estimation.
+draws) at observation `y`.  Lower is better.
 
-If `bw` is `nothing`, Silverman's rule-of-thumb bandwidth is used (matching
-R's `bw.nrd`).  Lower is better.
+With `method = :kde` (the default) the density is a Gaussian kernel density
+estimate.  If `bw` is `nothing`, Silverman's rule-of-thumb bandwidth is used
+(matching R's `bw.nrd`).
+
+With `method = :pmf` the forecast is the empirical probability mass function
+of a discrete ensemble: the score is `-log(p + offset)`, where `p` is the share
+of members equal to `y`.  An observation that no member hit scores `Inf`
+unless `offset > 0`.  The `bw` argument is ignored, with a warning.
 
 # Arguments
 
@@ -302,7 +308,10 @@ R's `bw.nrd`).  Lower is better.
 
 # Keyword Arguments
 
-  - `bw`: optional bandwidth; defaults to Silverman's rule-of-thumb.
+  - `method`: `:kde` or `:pmf`.
+  - `bw`: optional bandwidth for `:kde`; defaults to Silverman's rule-of-thumb.
+  - `offset`: non-negative amount added to the empirical probability for
+    `:pmf`.
 
 # Provenance
 
@@ -318,11 +327,26 @@ julia> dat = [-1.6, -0.9, -0.3, 0.0, 0.4, 0.7, 1.1, 1.8];
 
 julia> logs(dat, 0.5)
 1.170691325014339
+
+julia> logs([0, 1, 1, 2], 1; method = :pmf)
+0.6931471805599453
 ```
 """
-function logs(dat::AbstractVector{<:Real}, y::Real; bw = nothing)
+function logs(
+        dat::AbstractVector{<:Real}, y::Real;
+        method::Symbol = :kde, bw = nothing, offset::Real = 0
+    )
     _check_nonempty(dat)
     _check_finite_sample(dat, y)
+    if method === :pmf
+        bw === nothing ||
+            @warn "the `bw` argument is ignored for method = :pmf" maxlog = 1
+        offset >= 0 ||
+            throw(ArgumentError("offset must be non-negative, got $offset"))
+        return -log(count(==(y), dat) / length(dat) + offset)
+    elseif method !== :kde
+        throw(ArgumentError("method must be :kde or :pmf, got :$method"))
+    end
     dat = _as_float(dat)
     y = float(y)
     _check_bw(bw)

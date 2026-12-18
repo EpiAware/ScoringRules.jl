@@ -345,3 +345,22 @@ end
         @test g ≈ fd atol = 1.0e-6 rtol = 1.0e-6
     end
 end
+
+@testitem "logs :pmf" begin
+    using ScoringRules
+
+    dat = [0, 1, 1, 2, 2, 2, 3, 5]
+    # Share of members equal to the observation.
+    @test logs(dat, 2; method = :pmf) ≈ -log(3 / 8)
+    @test logs(dat, 1.0; method = :pmf) ≈ -log(2 / 8)
+    # Unlike the kernel score, mass is not spread to unobserved counts.
+    @test logs(dat, 4; method = :pmf) == Inf
+    @test logs(dat, 4; method = :pmf, offset = 0.01) ≈ -log(0.01)
+    @test logs(dat, 2; method = :pmf, offset = 0.01) ≈ -log(3 / 8 + 0.01)
+    @test logs(dat, 2) ≈ logs(dat, 2; method = :kde)
+    @test_throws ArgumentError logs(dat, 2; method = :pmf, offset = -0.1)
+    @test_throws ArgumentError logs(dat, 2; method = :foo)
+    @test_throws ArgumentError logs(Int[], 2; method = :pmf)
+    s = @test_logs (:warn, r"`bw` argument is ignored for method = :pmf") logs(dat, 2; method = :pmf, bw = 0.5)
+    @test s ≈ -log(3 / 8)
+end
