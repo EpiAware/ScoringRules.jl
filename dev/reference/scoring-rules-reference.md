@@ -28,7 +28,7 @@ es(X, y)
 ```
 
 ```ansi
-1.247225641880523
+0.8507318592025177
 ```
 
 ```julia
@@ -38,7 +38,7 @@ es(X, y; w = w)
 ```
 
 ```ansi
-1.2455875056779655
+0.8358047468862342
 ```
 
 For unweighted ensembles with at least two exchangeable members ($m \ge 2$), pass `method = :fair` to compute the finite-ensemble unbiased energy score of Ferro (2014):
@@ -52,7 +52,7 @@ es(X, y; method = :fair)
 ```
 
 ```ansi
-1.244513847462435
+0.8481193897801
 ```
 
 ### Variogram score
@@ -69,7 +69,7 @@ vs(X, y)            # default order p = 0.5
 ```
 
 ```ansi
-1.0367560839004182
+0.9960299846334153
 ```
 
 ```julia
@@ -77,7 +77,7 @@ vs(X, y; p = 1.0)   # order p = 1
 ```
 
 ```ansi
-3.7688779756503075
+3.1499831099885514
 ```
 
 ```julia
@@ -86,7 +86,7 @@ vs(X, y; w = w, w_vs = w_vs)
 ```
 
 ```ansi
-0.43603352162103093
+0.3493534143654833
 ```
 
 ### MMD score
@@ -100,7 +100,7 @@ mmds(X, y)
 ```
 
 ```ansi
--0.05404602042698482
+-0.13102880254621707
 ```
 
 ```julia
@@ -108,7 +108,7 @@ mmds(X, y; w = w)   # per-member weights
 ```
 
 ```ansi
--0.05275207507240584
+-0.13286797252128627
 ```
 
 ## Weighted scores
@@ -130,7 +130,7 @@ twcrps(dat, y1d; a = 1.0)
 ```
 
 ```ansi
-0.006970323200560689
+0.007742962781137733
 ```
 
 ```julia
@@ -147,7 +147,7 @@ twcrps(dat, y1d; chain_func = z -> max(z, 0.0))
 ```
 
 ```ansi
-0.21602117193166798
+0.20829267943119448
 ```
 
 ### Censored and conditional likelihood scores
@@ -161,7 +161,7 @@ clogs(dat, y1d; a = 1.0)                 # censored likelihood score
 ```
 
 ```ansi
-0.18390460771684985
+0.18565464596044323
 ```
 
 ```julia
@@ -182,7 +182,7 @@ twes(X, y; a = 0.0)
 ```
 
 ```ansi
-0.45843366678409014
+0.49463266313480725
 ```
 
 ```julia
@@ -200,7 +200,7 @@ twvs(X, y; a = 0.0)
 ```
 
 ```ansi
-2.277955415179424
+1.7711689831827955
 ```
 
 ```julia
@@ -218,7 +218,7 @@ twvs(X, y; a = 0.0, w_vs = w_vs)
 ```
 
 ```ansi
-0.8292477608210027
+0.7250043633447842
 ```
 
 ### Threshold- and outcome-weighted MMD score
@@ -228,7 +228,7 @@ twmmds(X, y; a = 0.0)
 ```
 
 ```ansi
--0.32806799386582297
+-0.30874867697129404
 ```
 
 ```julia
@@ -251,7 +251,7 @@ owcrps(dat, y1d; weight_func = w)
 ```
 
 ```ansi
-0.07681900674433624
+0.07836403346632123
 ```
 
 ```julia
@@ -260,7 +260,7 @@ twcrps(dat, y1d; chain_func = v)
 ```
 
 ```ansi
-0.028082929444506712
+0.027814137926887344
 ```
 
 The six shapes are `:norm_cdf`, `:norm_surv`, `:norm_pdf`, `:logis_cdf`, `:logis_surv` and `:logis_pdf`. Pass length-`d` `mu` and `sigma` for a multivariate forecast, where the weight becomes the product over dimensions and the chaining function applies element-wise. As in R, a weight built with scalar parameters is univariate only:
@@ -271,7 +271,7 @@ owes(X, y; weight_func = wm)
 ```
 
 ```ansi
-0.14524003778320693
+0.050427693615174914
 ```
 
 As in R, the logistic shapes are univariate only.

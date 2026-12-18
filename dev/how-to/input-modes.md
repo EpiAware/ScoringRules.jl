@@ -71,7 +71,7 @@ crps(draws, 0.5)
 ```
 
 ```ansi
-0.3186760981465376
+0.32684786158415535
 ```
 
 ```julia
@@ -79,7 +79,7 @@ crps(draws, 0.5; method = :fair)  # finite-ensemble unbiased CRPS (Ferro 2014)
 ```
 
 ```ansi
-0.3180972718430388
+0.3262686970790776
 ```
 
 ```julia
@@ -87,7 +87,7 @@ crps(draws, 0.5; method = :kde)   # Gaussian KDE with Silverman bandwidth
 ```
 
 ```ansi
-0.32552543343967144
+0.33289564923345816
 ```
 
 ```julia
@@ -95,7 +95,7 @@ logs(draws, 0.5)   # always uses KDE
 ```
 
 ```ansi
-1.073954599249852
+1.042999838035116
 ```
 
 ```julia
@@ -103,7 +103,7 @@ dss(draws, 0.5)    # uses sample mean and population variance
 ```
 
 ```ansi
-0.2253222698550322
+0.27989243106175565
 ```
 
 ### Weighted ensemble members
@@ -116,7 +116,7 @@ crps(draws, 0.5; w = w)
 ```
 
 ```ansi
-0.328836325067305
+0.31412961085511765
 ```
 
 ```julia
@@ -124,7 +124,7 @@ dss(draws, 0.5; w = w)    # weighted mean and variance
 ```
 
 ```ansi
-0.2483696485189359
+0.23266212842202685
 ```
 
 ## Moment-based forecasts
@@ -188,7 +188,7 @@ quantile_score(draws, 0.5; alpha = 0.9)   # 90th-percentile score
 ```
 
 ```ansi
-0.08966250602003123
+0.08130426744669621
 ```
 
 Prediction intervals can be scored with `interval_score`:
@@ -207,7 +207,7 @@ interval_score(draws, 0.5; level = 0.9)   # same, estimated from the ensemble
 ```
 
 ```ansi
-3.3170302970648873
+3.4167634703085743
 ```
 
 A forecast given as a median and several central intervals, or as a set of quantiles that pair up around the median, can be scored with the weighted interval score `wis`:
@@ -235,7 +235,7 @@ es(X, y)    # energy score
 ```
 
 ```ansi
-0.5795276655002479
+0.5553780245503461
 ```
 
 ```julia
@@ -243,7 +243,7 @@ es(X, y; method = :fair)  # fair (unbiased) energy score
 ```
 
 ```ansi
-0.5733069868965379
+0.549727083329399
 ```
 
 ```julia
@@ -251,7 +251,7 @@ vs(X, y)    # variogram score (default order p = 0.5)
 ```
 
 ```ansi
-0.8235231293665113
+0.6698378768505373
 ```
 
 ```julia
@@ -259,7 +259,7 @@ mmds(X, y)  # MMD score (Gaussian kernel, σ = 1)
 ```
 
 ```ansi
--0.20002802781230106
+-0.23172542146542824
 ```
 
 See [Scoring rules reference](/reference/scoring-rules-reference#scoring-rules-reference) for the weighted variants of these scores.
