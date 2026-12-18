@@ -285,6 +285,30 @@ rps(p, 2)              # category 2 was observed
 rps(p, 1)
 ```
 
+## Probability integral transform
+
+`pit` gives the probability integral transform of a single forecast and observation as a `(lower, upper)` range. For a continuous distribution the range is the point `cdf(d, y)`; for a discrete distribution, a sample or a quantile forecast it spans the forecast CDF just below `y` to its value at `y`. `randomise = true` draws a value uniformly from the range.
+
+```@example ref
+pit(Normal(0, 1), 0.5)
+```
+
+```@example ref
+pit(Poisson(3), 2)
+```
+
+```@example ref
+pit(Poisson(3), 2; randomise = true)
+```
+
+```@example ref
+pit([1.0, 2.0, 2.0, 3.0], 2.0)
+```
+
+```@example ref
+pit([0.25, 0.5, 0.75], [1.0, 2.0, 3.0], 2.5)
+```
+
 ## References
 
 - Jordan, A., Krüger, F., & Lerch, S. (2019). Evaluating Probabilistic Forecasts with scoringRules. *Journal of Statistical Software*, 90(12), 1–37. [doi:10.18637/jss.v090.i12](https://doi.org/10.18637/jss.v090.i12)
@@ -295,3 +319,4 @@ rps(p, 1)
 - Epstein, E. S. (1969). A scoring system for probability forecasts of ranked categories. *Journal of Applied Meteorology and Climatology*, 8, 985–987.
 - Ferro, C. A. T. (2014). Fair scores for ensemble forecasts. *Quarterly Journal of the Royal Meteorological Society*, 140, 1917–1923. [doi:10.1002/qj.2270](https://doi.org/10.1002/qj.2270)
 - Krüger, F., Lerch, S., Thorarinsdottir, T. L., & Gneiting, T. (2021). Predictive inference based on Markov chain Monte Carlo output. *International Statistical Review*, 89, 274–301. [doi:10.1111/insr.12405](https://doi.org/10.1111/insr.12405)
+- Czado, C., Gneiting, T., & Held, L. (2009). Predictive model assessment for count data. *Biometrics*, 65, 1254–1261. [doi:10.1111/j.1541-0420.2009.01191.x](https://doi.org/10.1111/j.1541-0420.2009.01191.x)

@@ -34,7 +34,7 @@ module ScoringRules
 using Distributions: Distributions, Beta, Binomial, Censored, Continuous,
     ContinuousUnivariateDistribution,
     Exponential, Gamma, GeneralizedExtremeValue, GeneralizedPareto,
-    Hypergeometric, Laplace, LogLogistic, LogNormal,
+    DiscreteUnivariateDistribution, Hypergeometric, Laplace, LogLogistic, LogNormal,
     Logistic, MixtureModel, NegativeBinomial, Normal, Poisson, TDist,
     Truncated, Uniform, Univariate, UnivariateDistribution,
     cdf, components, dof, location, logpdf, params, pdf, probs,
@@ -46,7 +46,7 @@ using LogExpFunctions: log1pexp, logistic
 using HypergeometricFunctions: _₂F₁
 using Statistics: mean, var, std, quantile
 using LinearAlgebra: norm, eigen, SymTridiagonal
-using Random: AbstractRNG
+using Random: Random, AbstractRNG
 using DocStringExtensions: TYPEDSIGNATURES, TYPEDEF, TYPEDFIELDS, DOCSTRING, @template
 
 # Generic scoring-rule interface (parametric + ensemble via dispatch)
@@ -101,5 +101,7 @@ include("sample/weighted.jl")
 include("sample/weightfunctions.jl")
 include("sample/quantiles.jl")
 include("sample/rps.jl")
+
+include("pit.jl")
 
 end # module ScoringRules
