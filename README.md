@@ -39,7 +39,7 @@ The [documentation](https://epiaware.org/ScoringRules.jl/dev/) lists every suppo
 
 ScoringRules.jl began as a port of the R package [`scoringRules`](https://github.com/FK83/scoringRules) (version 1.1.3) by Alexander I. Jordan, Fabian Krüger, Sebastian Lerch and Sam Allen. A large language model (Claude Opus 4.8) generated the initial port under human guidance, translating the R and C++ source into Julia. ScoringRules.jl is distributed under the same licence as the original, GPL-2.0-or-later.
 
-Scores that both packages have use the formulae and algorithms of the R package. The test suite checks their values against R. The page [Validation against R](https://epiaware.org/ScoringRules.jl/dev/explanation/validation-against-r) compares values and gradients, and [Differences from R](https://epiaware.org/ScoringRules.jl/dev/explanation/differences-from-r) lists the cases where results differ, mostly at inputs where R loses accuracy. ScoringRules.jl also has scores the R package does not.
+Scores that both packages have use the formulae and algorithms of the R package. The test suite checks their values against R. The page [Validation against R](https://epiaware.org/ScoringRules.jl/dev/explanation/validation-against-r) compares values and gradients, and [Differences from R](https://epiaware.org/ScoringRules.jl/dev/explanation/differences-from-r) lists where the methods or the results differ, mostly at inputs where R loses accuracy. ScoringRules.jl also has scores the R package does not.
 
 The interface follows Julia conventions:
 
