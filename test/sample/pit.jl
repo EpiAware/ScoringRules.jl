@@ -16,6 +16,13 @@
     lo, hi = pit(Binomial(10, 0.3), 4)
     @test hi - lo ≈ pdf(Binomial(10, 0.3), 4)
 
+    # Censored distributions have atoms at their bounds.
+    c = censored(Normal(), -1.0, 1.0)
+    @test all(pit(c, 1.0) .≈ (cdf(Normal(), 1.0), 1.0))
+    @test all(pit(c, -1.0) .≈ (0.0, cdf(Normal(), -1.0)))
+    @test pit(c, 0.0) == (cdf(c, 0.0), cdf(c, 0.0))
+    @test all(pit(censored(Normal(); upper = 1.0), 1.0) .≈ (cdf(Normal(), 1.0), 1.0))
+
     rng = Xoshiro(1)
     lo, hi = pit(Poisson(3), 2)
     draws = [pit(Poisson(3), 2; randomise = true, rng) for _ in 1:200]

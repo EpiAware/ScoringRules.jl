@@ -20,7 +20,8 @@ Returns the tuple `(lower, upper)`. With `randomise = true` returns a single
 value drawn uniformly from that range using `rng`.
 
   - Distribution: for a discrete `d` the range is the CDF just below `y` to
-    `cdf(d, y)`, collapsing to a point when `y` is not an atom of `d`.
+    `cdf(d, y)`, collapsing to a point when `y` is not an atom of `d`. A censored
+    continuous `d` also has atoms at its bounds.
   - Sample: the share of members below `y` and the share at or below `y`.
   - Quantile forecast: the largest level whose quantile is below `y` (0 if
     none) and the smallest level whose quantile is at least `y` (1 if none).
@@ -49,6 +50,21 @@ function pit(
     )
     p = cdf(d, y)
     return _pit_result(p, p, randomise, rng)
+end
+
+# A censored continuous distribution has atoms at its bounds.
+function pit(
+        d::Censored{<:Any, Continuous}, y::Real;
+        randomise::Bool = false, rng::AbstractRNG = Random.default_rng()
+    )
+    upper = cdf(d, y)
+    lower = upper
+    if y == d.lower
+        lower = zero(upper)
+    elseif y == d.upper
+        lower = cdf(d.uncensored, y)
+    end
+    return _pit_result(lower, upper, randomise, rng)
 end
 
 function pit(
