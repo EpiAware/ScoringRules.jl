@@ -6,7 +6,7 @@
 - `dss(::GeneralizedExtremeValue, y)` takes the mean and variance from a series near the Gumbel limit, so the score stays accurate for small nonzero shapes: at shape `1e-8` it used to be 1.033 where the Gumbel value is 0.815.
 - `crps(dat, y; bw)` warns that `bw` is ignored when the method is `:edf`, as R's `crps_sample` does.
 - The Poisson `crps` no longer throws an `AmosException` beyond `λ ≈ 5e8` and is accurate for large means.
-- The documentation, docstrings and comments call a sample forecast a sample of draws, with sample weights, instead of an ensemble of members. Function names and signatures are unchanged; the error messages for invalid sample weights and an empty sample now say "sample" and "draws".
+- The documentation, docstrings and comments call a sample forecast a sample of draws, with sample weights, instead of an ensemble of members. The error messages for invalid sample weights, an empty sample and `:fair` with too few draws are reworded to match.
 
 ## 1.0.0
 
