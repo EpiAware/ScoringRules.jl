@@ -21,7 +21,7 @@ ScoringRules.jl scores a probabilistic forecast against the value that was obser
 - `quantile_score`, `interval_score`, `wis` and `rps` score quantile, interval and categorical forecasts.
 - `twcrps`, `owcrps` and their relatives weight the scores towards outcomes of particular interest.
 
-The scores broadcast with the usual dot syntax and can be differentiated with any of the automatic differentiation backends in the table above.
+The scores broadcast with the usual dot syntax and can be differentiated with ForwardDiff, ReverseDiff, Enzyme and Mooncake.
 
 ## Getting started
 
