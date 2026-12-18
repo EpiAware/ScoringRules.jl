@@ -92,6 +92,18 @@ end
     test_doctest(QA_CONFIG.mod)
 end
 
+@testitem "Quality: every docstring reaches the API page" tags = [:quality] begin
+    using Documenter, ScoringRules
+    # The API page lists each exported function with a bare `@docs` entry.
+    # Documenter then renders only a docstring on the bare function when there
+    # is one, so method docstrings next to it would never be shown.
+    for (binding, multidoc) in Base.Docs.meta(ScoringRules)
+        Base.isexported(ScoringRules, binding.var) || continue
+        shown = Documenter.DocSystem.getdocs(binding, Union{})
+        @test (binding, length(shown)) == (binding, length(multidoc.order))
+    end
+end
+
 @testitem "Quality: formatting" tags = [:quality] begin
     using EpiAwarePackageTools
     include(joinpath(@__DIR__, "qa_config.jl"))
