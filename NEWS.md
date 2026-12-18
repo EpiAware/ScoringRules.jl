@@ -1,5 +1,6 @@
 ## Unreleased
 
+- `crps` for `GeneralizedExtremeValue` adds the first-order term in the shape to its Gumbel branch (`|ξ| < 1.5e-7`), so the derivative in the shape is no longer 0 there and the value error near the switch drops from about 1e-7 to below 1e-13.
 - `crps` for `GeneralizedExtremeValue` and `GeneralizedPareto` stays accurate as the shape nears 0: the GEV switches to its Gumbel limit at `|ξ| < 1.5e-7` rather than `1e-12`, cutting the worst error near the switch from about 1e-2 to 1e-7 relative, and the GPD is computed through `log1p`, so it reaches the exponential limit with no threshold and its derivative in the shape is continuous at 0. A GEV forecast scores `Inf` at an infinite observation at every shape; it used to return `NaN` at shape 0.
 - `crps(::Poisson, y)` returns `NaN` for a `NaN` observation, `Inf` for an infinite one and a finite score for an observation beyond the range of `Int`, as R's `crps_pois` does. It used to throw.
 - `dss(::GeneralizedExtremeValue, y)` takes the mean and variance from a series near the Gumbel limit, so the score stays accurate for small nonzero shapes: at shape `1e-8` it used to be 1.033 where the Gumbel value is 0.815.
