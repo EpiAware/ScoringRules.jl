@@ -1,4 +1,4 @@
-# Univariate ensemble (sample-based) scoring rules: CRPS, LogS, DSS, and the
+# Univariate sample-based scoring rules: CRPS, LogS, DSS, and the
 # censored/conditional likelihood scores.
 # Ported from R scoringRules v1.1.3 (scores_sample_univ.R; mixn.cpp;
 # Jordan, Krüger, Lerch, Allen) under GPL-2.0-or-later.
@@ -31,10 +31,10 @@ export clogs
 # CRPS below reuses `_crps_mixnorm`: a Gaussian KDE is an equally-weighted normal
 # mixture with common bandwidth as the standard deviation.
 
-# Validate a member-weight vector against its ensemble. R errors on missing,
+# Validate a sample-weight vector against its sample. R errors on missing,
 # infinite and negative weights too; the positive-sum requirement is stricter
 # than R, which returns NaN for an all-zero weight vector.
-function _check_member_weights(dat::AbstractVector, w::AbstractVector)
+function _check_sample_weights(dat::AbstractVector, w::AbstractVector)
     axes(dat) == axes(w) || throw(
         DimensionMismatch(
             "dat and w must have the same axes"
@@ -46,9 +46,9 @@ function _check_member_weights(dat::AbstractVector, w::AbstractVector)
     return nothing
 end
 
-# The ensemble's values in a one-based `Vector`. An ensemble is a set of values,
+# The sample's values in a one-based `Vector`. A sample is a set of values,
 # so one with offset axes scores as the plain vector of the same values; the
-# helpers that take a member's rank or a mixture component from its index, or
+# helpers that take a draw's rank or a mixture component from its index, or
 # that call `Statistics.quantile` (which rejects offset axes), work on this copy.
 _plain_vector(x::AbstractVector) = copyto!(Vector{eltype(x)}(undef, length(x)), x)
 
@@ -88,7 +88,7 @@ end
 # Weighted path.
 # Weights are normalised so that Σw = 1 (or equivalently divided by P = Σw).
 function _crps_edf_weighted(y::Real, dat::AbstractVector, w::AbstractVector)
-    _check_member_weights(dat, w)
+    _check_sample_weights(dat, w)
 
     ord = sortperm(dat)
     x = dat[ord]
@@ -105,7 +105,7 @@ function _crps_edf_weighted(y::Real, dat::AbstractVector, w::AbstractVector)
 end
 
 # ---------------------------------------------------------------------------
-# crps — fair method (unbiased finite-ensemble estimator)
+# crps — fair method (unbiased finite-sample estimator)
 # Ferro (2014); Krueger, Lerch, Thorarinsdottir & Gneiting (2021).
 # ---------------------------------------------------------------------------
 
@@ -117,7 +117,7 @@ end
 function _crps_fair_unweighted(y::Real, dat::AbstractVector)
     m = length(dat)
     m >= 2 || throw(
-        ArgumentError("method = :fair requires at least 2 ensemble members, got $m")
+        ArgumentError("method = :fair requires at least 2 draws, got $m")
     )
     x = sort!(_plain_vector(dat))
     T = float(promote_type(eltype(x), typeof(y)))
@@ -148,17 +148,17 @@ function _crps_kde(y::Real, dat::AbstractVector, bw::Union{Real, Nothing})
 end
 
 # ---------------------------------------------------------------------------
-# Public methods on AbstractVector (ensemble forecasts)
+# Public methods on AbstractVector (sample forecasts)
 # ---------------------------------------------------------------------------
 
-# R's sample scores reject an ensemble with no members; an empty mean or sum
+# R's sample scores reject a sample with no draws; an empty mean or sum
 # would otherwise give NaN, or an error from deep inside the computation.
 function _check_nonempty(dat::AbstractVector)
-    isempty(dat) && throw(ArgumentError("the ensemble `dat` must not be empty"))
+    isempty(dat) && throw(ArgumentError("the sample `dat` must not be empty"))
     return nothing
 end
 
-# Scores are computed in floating point whatever the ensemble's element type.
+# Scores are computed in floating point whatever the sample's element type.
 # A difference or square of unsigned or wide integers wraps in its own type:
 # `crps(UInt32[0, 2], UInt32(5))` would come back as -4.29e9 rather than 3.5.
 # The conversion allocates only for the element types that would be wrong.
@@ -166,20 +166,20 @@ _as_float(dat::AbstractVector{<:AbstractFloat}) = dat
 _as_float(dat::AbstractVector) = float.(dat)
 
 # R's univariate sample scores stop on a missing or infinite value in the
-# observation or the ensemble ("Input with missing values", "Input with
+# observation or the sample ("Input with missing values", "Input with
 # infinite values"). Its multivariate scores have no such check.
 function _check_finite_sample(dat::AbstractVector, y::Real)
     isfinite(y) || throw(ArgumentError("the observation y must be finite, got $y"))
     all(isfinite, dat) ||
-        throw(ArgumentError("the ensemble `dat` must not contain Inf or NaN"))
+        throw(ArgumentError("the sample `dat` must not contain Inf or NaN"))
     return nothing
 end
 
 # R stops on a negative, infinite or missing kernel bandwidth; zero is allowed.
-# A zero bandwidth makes the kernel density estimate the ensemble itself, point
-# masses at the members, where the kernel formula would divide zero by zero.
-# The log scores then follow R: the density is infinite at a member and zero
-# elsewhere, and the window mass in `clogs` is the share of members in
+# A zero bandwidth makes the kernel density estimate the sample itself, point
+# masses at the draws, where the kernel formula would divide zero by zero.
+# The log scores then follow R: the density is infinite at a draw and zero
+# elsewhere, and the window mass in `clogs` is the share of draws in
 # `(a, b]`, from R's right-continuous step CDF.
 function _check_bw(bw)
     bw === nothing || (isfinite(bw) && bw >= 0) ||
@@ -190,7 +190,7 @@ end
 """
     crps(dat::AbstractVector{<:Real}, y::Real; method=:edf, w=nothing, bw=nothing)
 
-CRPS of an ensemble forecast `dat` (a vector of `m` simulation draws) at
+CRPS of a sample forecast `dat` (a vector of `m` simulation draws) at
 observation `y`.
 
 Three methods are available via `method`:
@@ -200,7 +200,7 @@ Three methods are available via `method`:
     `w` (length `m`) are normalised to sum to one internally. The `bw`
     argument is ignored for this method, with a warning, as in R.
 
-  - `:fair` — fair (finite-ensemble unbiased) CRPS of Ferro (2014) and
+  - `:fair` — fair (finite-sample unbiased) CRPS of Ferro (2014) and
     Krüger et al. (2021):
 
     ```math
@@ -210,7 +210,7 @@ Three methods are available via `method`:
     ```
 
     Evaluated in ``O(m \\log m)`` via the sorted-gap identity.  Requires at
-    least two exchangeable ensemble members (`m >= 2`) and unweighted draws
+    least two exchangeable draws (`m >= 2`) and unweighted draws
     (`w = nothing`).  The `bw` argument is ignored with a warning, matching
     `:edf`.
 
@@ -222,7 +222,7 @@ Lower is better.
 
 # Arguments
 
-  - `dat`: ensemble of `m` simulation draws.
+  - `dat`: sample of `m` simulation draws.
   - `y`: scalar observation.
 
 # Keyword Arguments
@@ -271,7 +271,7 @@ function crps(
         end
     elseif method === :fair
         w === nothing || throw(
-            ArgumentError("member weights `w` are not supported for method = :fair")
+            ArgumentError("sample weights `w` are not supported for method = :fair")
         )
         bw === nothing ||
             @warn "the `bw` argument is ignored for method = :fair" maxlog = 1
@@ -289,7 +289,7 @@ end
 """
     logs(dat::AbstractVector{<:Real}, y::Real; bw=nothing)
 
-Logarithmic score of an ensemble forecast `dat` (a vector of `m` simulation
+Logarithmic score of a sample forecast `dat` (a vector of `m` simulation
 draws) at observation `y` using Gaussian kernel density estimation.
 
 If `bw` is `nothing`, Silverman's rule-of-thumb bandwidth is used (matching
@@ -297,7 +297,7 @@ R's `bw.nrd`).  Lower is better.
 
 # Arguments
 
-  - `dat`: ensemble of `m` simulation draws.
+  - `dat`: sample of `m` simulation draws.
   - `y`: scalar observation.
 
 # Keyword Arguments
@@ -340,11 +340,11 @@ end
     clogs(dat::AbstractVector{<:Real}, y::Real; a=-Inf, b=Inf, bw=nothing, cens=true)
 
 Censored likelihood score (`cens = true`, the default) or conditional
-likelihood score (`cens = false`) of an ensemble forecast `dat` at observation
+likelihood score (`cens = false`) of a sample forecast `dat` at observation
 `y`, emphasising the window `(a, b)` (Diks, Panchenko & van Dijk 2011).
 
 Both scores are based on the Gaussian kernel density estimate ``\\hat{f}`` of
-the ensemble, with its probability mass in the window
+the sample, with its probability mass in the window
 ``P = \\hat{F}(b) - \\hat{F}(a)`` and the indicator
 ``w(y) = \\mathbf{1}\\{a < y < b\\}`` (strict inequalities):
 
@@ -360,7 +360,7 @@ R's `bw.nrd`).  Lower is better.
 
 # Arguments
 
-  - `dat`: ensemble of simulation draws.
+  - `dat`: sample of simulation draws.
   - `y`: scalar observation.
 
 # Keyword Arguments
@@ -430,7 +430,7 @@ end
 """
     dss(dat::AbstractVector{<:Real}, y::Real; w=nothing)
 
-Dawid–Sebastiani score of an ensemble forecast `dat` (a vector of `m`
+Dawid–Sebastiani score of a sample forecast `dat` (a vector of `m`
 simulation draws) at observation `y`:
 
 ```math
@@ -439,23 +439,23 @@ simulation draws) at observation `y`:
 
 where ``\\bar{x}`` is the sample mean and ``s^2 = \\tfrac{1}{n}\\sum_i(x_i - \\bar{x})^2``
 is the **population** variance (R uses `mean(dat^2) - mean(dat)^2`, i.e. the
-biased estimator). Optional finite, non-negative member weights `w` (length `m`) are
+biased estimator). Optional finite, non-negative sample weights `w` (length `m`) are
 normalised to sum to one internally and replace the mean and variance with
 their weighted versions. Lower is better.
 
 # Arguments
 
-  - `dat`: ensemble of `m` simulation draws.
+  - `dat`: sample of `m` simulation draws.
   - `y`: scalar observation.
 
 # Keyword Arguments
 
-  - `w`: optional finite, non-negative member weight vector (length `m`) with a positive sum.
+  - `w`: optional finite, non-negative sample weight vector (length `m`) with a positive sum.
 
 # Provenance
 
 Ported from `dss_sample` / `dss_edf` in R scoringRules (scores_sample_univ.R;
-Jordan, Krüger, Lerch, Allen), including the member-weight handling of
+Jordan, Krüger, Lerch, Allen), including the sample-weight handling of
 `dss_edf`.
 
 # Examples
@@ -479,7 +479,7 @@ function dss(dat::AbstractVector{<:Real}, y::Real; w = nothing)
         # Population variance: mean(dat.^2) - mean(dat).^2  (matches R dss_edf)
         v = mean(x^2 for x in dat) - m^2
     else
-        _check_member_weights(dat, w)
+        _check_sample_weights(dat, w)
         W = swx = swx2 = 0.0
         @inbounds for i in eachindex(dat)
             W += w[i]

@@ -5,7 +5,7 @@
     atol = 1.0e-9
     rtol = 1.0e-7
 
-    # Load a fixed ensemble or weight vector (stored as a 1-row CSV of m columns).
+    # Load a fixed sample or weight vector (stored as a 1-row CSV of m columns).
     function load_ens_file(name::AbstractString)
         c, _ = References.load(name)
         # Columns are named m1, m2, ... ; collect values in order.
@@ -14,14 +14,14 @@
         return dat
     end
 
-    ensembles = [load_ens_file("ens_univ_$i") for i in 1:4]
+    samples = [load_ens_file("ens_univ_$i") for i in 1:4]
 
     c, n = References.load("sample_univ_scores")
 
     @testset "crps EDF" begin
         for i in 1:n
             eid = Int(c["ens_id"][i])
-            dat = ensembles[eid]
+            dat = samples[eid]
             y = c["y"][i]
             ref = c["crps"][i]
             @test crps(dat, y; method = :edf) ≈ ref atol = atol rtol = rtol
@@ -31,7 +31,7 @@
     @testset "crps KDE" begin
         for i in 1:n
             eid = Int(c["ens_id"][i])
-            dat = ensembles[eid]
+            dat = samples[eid]
             y = c["y"][i]
             ref = c["crps_kde"][i]
             # KDE bandwidth matching R's bw.nrd may introduce rounding differences.
@@ -42,7 +42,7 @@
     @testset "logs (KDE)" begin
         for i in 1:n
             eid = Int(c["ens_id"][i])
-            dat = ensembles[eid]
+            dat = samples[eid]
             y = c["y"][i]
             ref = c["logs"][i]
             @test logs(dat, y) ≈ ref atol = atol rtol = 1.0e-6
@@ -52,21 +52,21 @@
     @testset "dss" begin
         for i in 1:n
             eid = Int(c["ens_id"][i])
-            dat = ensembles[eid]
+            dat = samples[eid]
             y = c["y"][i]
             ref = c["dss"][i]
             @test dss(dat, y) ≈ ref atol = atol rtol = rtol
         end
     end
 
-    # Member-weighted scores, from R's crps_sample(w=) and dss_sample(w=).
+    # Sample-weighted scores, from R's crps_sample(w=) and dss_sample(w=).
     weights = [load_ens_file("ens_univ_w_$i") for i in 1:4]
     cw, nw = References.load("sample_univ_weighted_members")
 
-    @testset "member weights" begin
+    @testset "sample weights" begin
         for i in 1:nw
             eid = Int(cw["ens_id"][i])
-            dat = ensembles[eid]
+            dat = samples[eid]
             w = weights[eid]
             y = cw["y"][i]
             @test crps(dat, y; w = w) ≈ cw["crps_w"][i] atol = atol rtol = rtol
@@ -74,8 +74,8 @@
         end
     end
 
-    @testset "member weight edge cases" begin
-        dat = ensembles[1]
+    @testset "sample weight edge cases" begin
+        dat = samples[1]
         y = 0.3
         uniform = fill(2.5, length(dat))
         # Uniform weights reproduce the unweighted scores (any common scale).
@@ -86,7 +86,7 @@
         # Invalid weights throw.
         @test_throws DimensionMismatch dss(dat, y; w = w[1:3])
         @test_throws ArgumentError dss(dat, y; w = -w)
-        # As in R's logs_sample, the sample log score takes no member weights.
+        # As in R's logs_sample, the sample log score takes no sample weights.
         @test_throws MethodError logs(dat, y; w = w)
         # Non-finite weights and an all-zero weight vector throw too, so a
         # degenerate w cannot leak NaN into an aggregated score.
@@ -100,17 +100,17 @@ end
 @testitem "sample censored/conditional likelihood score matches R scoringRules" setup = [References] begin
     using ScoringRules
 
-    # Load the fixed ensembles (each stored as a 1-row CSV of m columns).
+    # Load the fixed samples (each stored as a 1-row CSV of m columns).
     function load_ens(m::Int)
         c, _ = References.load("ens_clogs_$m")
         return [c["m$j"][1] for j in 1:length(c)]
     end
 
-    ensembles = Dict(m => load_ens(m) for m in (5, 30, 500))
+    samples = Dict(m => load_ens(m) for m in (5, 30, 500))
 
     c, n = References.load("sample_clogs")
     for i in 1:n
-        dat = ensembles[Int(c["n"][i])]
+        dat = samples[Int(c["n"][i])]
         y = c["y"][i]
         a = c["a"][i]
         b = c["b"][i]
@@ -157,11 +157,11 @@ end
     @test_logs crps(dat, 0.3; method = :kde, bw = 0.2)
 end
 
-@testitem "univariate ensemble scores do not depend on the ensemble's axes" tags = [:sample] begin
+@testitem "univariate sample scores do not depend on the sample's axes" tags = [:sample] begin
     using ScoringRules
     using OffsetArrays
 
-    # An ensemble is a set of values, so one with offset axes scores as the
+    # A sample is a set of values, so one with offset axes scores as the
     # plain vector of the same values. The reference values are from R
     # scoringRules 1.1.3 on that plain vector.
     v = [3.0, 1.0, 2.0, 5.0, -0.5]
@@ -183,12 +183,12 @@ end
             @test f(v) ≈ r rtol = 1.0e-12
             @test f(o) ≈ f(v) rtol = 1.0e-12
         end
-        # Member weights follow their members when both share the axes.
+        # Sample weights follow their draws when both share the axes.
         ow = OffsetArray(wv, ax)
         @test crps(o, y; w = ow) ≈ crps(v, y; w = wv) rtol = 1.0e-12
         @test dss(o, y; w = ow) ≈ dss(v, y; w = wv) rtol = 1.0e-12
-        # Weights on other axes than the ensemble's cannot be matched to
-        # members.
+        # Weights on other axes than the sample's cannot be matched to
+        # draws.
         @test_throws DimensionMismatch crps(v, y; w = ow)
         @test_throws DimensionMismatch crps(o, y; w = wv)
         @test_throws DimensionMismatch dss(v, y; w = ow)
@@ -198,7 +198,7 @@ end
     @test crps(OffsetArray([3.0, 1.0, 2.0], 0:2), 1.5) ≈ 0.3888888888888888 rtol = 1.0e-12
 end
 
-@testitem "univariate sample scores do not wrap integer ensembles" tags = [:sample] begin
+@testitem "univariate sample scores do not wrap integer samples" tags = [:sample] begin
     using ScoringRules
 
     # R stores counts as doubles; here an unsigned or narrow integer
@@ -206,7 +206,7 @@ end
     # crps_sample(5, c(0, 2)).
     @test crps(UInt32[0, 2], UInt32(5)) ≈ 3.5 rtol = 1.0e-12
 
-    # Members and observation near the limits of each type, scored against
+    # Draws and observation near the limits of each type, scored against
     # the same values as Float64 (whose scores are checked against R above).
     for T in (UInt8, UInt32, UInt64, Int8, Int32)
         dat = T[typemin(T) + 2, typemax(T) - 10, typemax(T) - 3, typemax(T) ÷ 2, 1, 0, 7]
@@ -275,7 +275,7 @@ end
             @test s_edf - s_fair ≈ (mae - s_edf) / (m - 1) atol = 1.0e-12 rtol = 1.0e-12
             @test s_fair < s_edf
         end
-        # Constant ensemble has zero spread, so fair and EDF agree exactly.
+        # Constant sample has zero spread, so fair and EDF agree exactly.
         const_dat = fill(2.5, 6)
         @test crps(const_dat, 1.0; method = :fair) == crps(const_dat, 1.0; method = :edf)
     end
@@ -291,12 +291,12 @@ end
         s32 = crps(Float32.(dat), Float32(y); method = :fair)
         @test s32 isa Float32
         @test s32 ≈ base rtol = 1.0e-6
-        # Integer ensembles work cleanly.
+        # Integer samples work cleanly.
         @test crps([1, 2, 4, 7], 3; method = :fair) ≈
             crps([1.0, 2.0, 4.0, 7.0], 3.0; method = :fair) atol = 1.0e-12
     end
 
-    @testset "unbiasedness for small ensembles" begin
+    @testset "unbiasedness for small samples" begin
         rng = MersenneTwister(20260403)
         dist = Normal(1.5, 2.0)
         y = 2.0

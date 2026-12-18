@@ -14,10 +14,10 @@ Proper scoring rules for evaluating probabilistic forecasts in Julia.
 
 ## Overview
 
-ScoringRules.jl scores a probabilistic forecast against the value that was observed. The forecast can be a distribution from Distributions.jl, an ensemble of samples, or a set of quantiles. All scores are negatively oriented: a lower score means a better forecast.
+ScoringRules.jl scores a probabilistic forecast against the value that was observed. The forecast can be a distribution from Distributions.jl, a sample of draws, or a set of quantiles. All scores are negatively oriented: a lower score means a better forecast.
 
 - `crps`, `logs` and `dss` give the continuous ranked probability score, the logarithmic score and the Dawid–Sebastiani score of a univariate forecast.
-- `es`, `vs` and `mmds` give the energy score, the variogram score and the maximum mean discrepancy score of a multivariate ensemble.
+- `es`, `vs` and `mmds` give the energy score, the variogram score and the maximum mean discrepancy score of a multivariate sample.
 - `quantile_score`, `interval_score`, `wis` and `rps` score quantile, interval and categorical forecasts.
 - `twcrps`, `owcrps` and their relatives weight the scores towards outcomes of particular interest.
 
@@ -30,7 +30,7 @@ using ScoringRules, Distributions
 
 crps(Normal(0, 1), 0.4)          # parametric forecast
 logs(Poisson(3), 2)              # log score of a count forecast
-crps(randn(1000), 0.4)           # ensemble (sample) forecast
+crps(randn(1000), 0.4)           # sample forecast
 ```
 
 The [documentation](https://epiaware.org/ScoringRules.jl/dev/) lists every supported distribution and score.

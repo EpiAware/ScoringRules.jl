@@ -374,7 +374,7 @@ write_ref("hyper", g)
 ## interval, RPS, and extra-distribution scores
 ## ============================================================
 
-# Helper: write a fixed-seed ensemble as a CSV.
+# Helper: write a fixed-seed sample as a CSV.
 write_ens <- function(name, mat) {
   # mat is a numeric matrix (d x m for multivariate, or 1 x m for univariate).
   # Written with row/col indices so the reader knows d and m.
@@ -385,7 +385,7 @@ write_ens <- function(name, mat) {
 }
 
 ## ---- sample univariate (crps/logs/dss vs R crps_sample / logs_sample / dss_sample) ----
-# Four ensembles of size 20 drawn with set.seed().
+# Four samples of size 20 drawn with set.seed().
 set.seed(123)
 ens_ids <- 1:4
 ens_list <- lapply(ens_ids, function(i) rnorm(20, mean = i * 0.5 - 1, sd = i * 0.3 + 0.5))
@@ -409,8 +409,8 @@ rows_univ <- do.call(rbind, lapply(ens_ids, function(i) {
 }))
 write_ref("sample_univ_scores", rows_univ)
 
-## ---- member-weighted univariate sample scores -----------------------------
-# crps_sample() and dss_sample() take member weights directly.
+## ---- sample-weighted univariate sample scores -----------------------------
+# crps_sample() and dss_sample() take sample weights directly.
 set.seed(789)
 w_list <- lapply(ens_ids, function(i) rexp(20))
 for (i in ens_ids) write_ens(sprintf("ens_univ_w_%d", i), t(matrix(w_list[[i]])))
@@ -430,7 +430,7 @@ rows_wm <- do.call(rbind, lapply(ens_ids, function(i) {
 write_ref("sample_univ_weighted_members", rows_wm)
 
 ## ---- sample multivariate (es / vs / mmds vs R es_sample / vs_sample / mmds_sample) ----
-# Two 3-dimensional ensembles of size 15 each.
+# Two 3-dimensional samples of size 15 each.
 set.seed(456)
 d_mv <- 3L; m_mv <- 15L
 ens_mv1 <- matrix(rnorm(d_mv * m_mv, mean = 0, sd = 1), nrow = d_mv, ncol = m_mv)
@@ -460,7 +460,7 @@ rows_mv <- do.call(rbind, lapply(1:2, function(eid) {
 write_ref("sample_mv_scores", rows_mv)
 
 ## ---- weighted univariate (twcrps / owcrps vs R twcrps_sample / owcrps_sample) ----
-# Use univariate ensembles 1 and 2 from above.
+# Use univariate samples 1 and 2 from above.
 ab_pairs <- list(c(-Inf, Inf), c(-1, 1), c(0, 2), c(-0.5, Inf), c(-Inf, 0.5))
 rows_wtu <- do.call(rbind, lapply(1:2, function(eid) {
   dat <- ens_list[[eid]]
@@ -477,7 +477,7 @@ rows_wtu <- do.call(rbind, lapply(1:2, function(eid) {
 write_ref("sample_weighted_univ", rows_wtu)
 
 ## ---- censored/conditional likelihood score (clogs vs R clogs_sample) ----
-# Ensembles of size 5, 30 and 500; windows one- and two-sided, y inside and
+# Samples of size 5, 30 and 500; windows one- and two-sided, y inside and
 # outside (including exactly on a bound), default and explicit bandwidth,
 # censored and conditional variants.
 set.seed(789)
@@ -512,7 +512,7 @@ rows_clogs <- do.call(rbind, lapply(ns_clogs, function(n) {
 write_ref("sample_clogs", rows_clogs)
 
 ## ---- weighted multivariate (twes/owes/twvs/owvs/twmmds/owmmds) ----
-# Use multivariate ensembles; scalar [a,b] intervals broadcast to all dims.
+# Use multivariate samples; scalar [a,b] intervals broadcast to all dims.
 ab_pairs_mv <- list(c(-Inf, Inf), c(-1, 1), c(0, 2))
 rows_wtmv <- do.call(rbind, lapply(1:2, function(eid) {
   Xmat <- if (eid == 1) ens_mv1 else ens_mv2
@@ -538,11 +538,11 @@ rows_wtmv <- do.call(rbind, lapply(1:2, function(eid) {
 }))
 write_ref("sample_weighted_mv", rows_wtmv)
 
-## ---- member weights (es / vs / mmds and the tw*/ow* scores) ----
-# Deterministic member-weight vectors, mirrored in the Julia tests:
+## ---- sample weights (es / vs / mmds and the tw*/ow* scores) ----
+# Deterministic sample-weight vectors, mirrored in the Julia tests:
 #   w_id 1: constant 2 (exercises rescaling to sum one)
 #   w_id 2: linearly increasing 1..m
-#   w_id 3: first five members zero, then 1..(m-5)
+#   w_id 3: first five draws zero, then 1..(m-5)
 member_w <- function(m, w_id) {
   switch(w_id,
          rep(2, m),
@@ -554,8 +554,8 @@ w_ids <- 1:3
 # Pairwise d x d weight matrix for the variogram score (R's w_vs).
 wvs_mv <- outer(seq_len(d_mv), seq_len(d_mv), function(k, l) 1 / (1 + abs(k - l)))
 
-# es / vs / mmds with member weights, plus vs with the pairwise matrix.
-# `vs_w_wvs` combines member and pairwise weights via the internal C++ kernel
+# es / vs / mmds with sample weights, plus vs with the pairwise matrix.
+# `vs_w_wvs` combines draw and pairwise weights via the internal C++ kernel
 # vsC_w: the public vs_sample ignores w_vs whenever w is given, but the Julia
 # port honours both, so the kernel provides the reference value.
 rows_mw <- do.call(rbind, lapply(1:2, function(eid) {
@@ -579,7 +579,7 @@ rows_mw <- do.call(rbind, lapply(1:2, function(eid) {
 }))
 write_ref("member_w_mv", rows_mw)
 
-# twcrps / owcrps with member weights.
+# twcrps / owcrps with sample weights.
 rows_mw_univ <- do.call(rbind, lapply(1:2, function(eid) {
   dat <- ens_list[[eid]]
   do.call(rbind, lapply(ys_univ, function(yval) {
@@ -599,7 +599,7 @@ rows_mw_univ <- do.call(rbind, lapply(1:2, function(eid) {
 }))
 write_ref("member_w_weighted_univ", rows_mw_univ)
 
-# tw*/ow* multivariate scores with member weights.
+# tw*/ow* multivariate scores with sample weights.
 rows_mw_mv <- do.call(rbind, lapply(1:2, function(eid) {
   Xmat <- if (eid == 1) ens_mv1 else ens_mv2
   do.call(rbind, lapply(seq_along(ys_mv), function(yi) {
@@ -627,10 +627,10 @@ write_ref("member_w_weighted_mv", rows_mw_mv)
 
 ## ---- pairwise weight matrix (w_vs) in twvs / owvs ----
 # Two non-uniform symmetric d x d matrices, mirrored in the Julia tests.
-# w_id 0 means no member weights (uniform).
+# w_id 0 means no sample weights (uniform).
 #
-# The public twvs_sample/owvs_sample ignore w_vs whenever member weights are in
-# play (always in owvs, where the outcome weights become member weights), so
+# The public twvs_sample/owvs_sample ignore w_vs whenever sample weights are in
+# play (always in owvs, where the outcome weights become sample weights), so
 # those reference values come from the internal C++ kernel vsC_w, which the
 # Julia port exposes through both scores. The w_id 0 twvs rows double as a
 # cross-check of the kernel against the public API.
@@ -650,7 +650,7 @@ rows_pw <- do.call(rbind, lapply(1:2, function(eid) {
         wv <- if (wi == 0) rep(1, m) else member_w(m, wi)
         do.call(rbind, lapply(seq_along(wvs_list), function(vi) {
           wvs <- wvs_list[[vi]]
-          # twvs: chain the ensemble, then the member- and pair-weighted
+          # twvs: chain the sample, then the draw- and pair-weighted
           # variogram kernel.
           v_y   <- pmin(pmax(y, a), b)
           v_dat <- apply(Xmat, 2, function(x) pmin(pmax(x, a), b))
@@ -659,8 +659,8 @@ rows_pw <- do.call(rbind, lapply(1:2, function(eid) {
             pub <- twvs_sample(y, dat = Xmat, a = a, b = b, w_vs = wvs, p = 0.5)
             stopifnot(abs(twvs_val - pub) < 1e-10)
           }
-          # owvs: combined outcome and member weights on the untransformed
-          # ensemble, times the outcome weight of y.
+          # owvs: combined outcome and sample weights on the untransformed
+          # sample, times the outcome weight of y.
           w_y   <- as.numeric(all(y > a & y < b))
           w_dat <- apply(Xmat, 2, function(x) as.numeric(all(x > a & x < b)))
           cw <- wv * w_dat
@@ -705,8 +705,8 @@ rows_qs <- do.call(rbind, lapply(seq_along(q_forecasts_list), function(qi) {
 }))
 write_ref("quantile_scores", rows_qs)
 
-# Ensemble quantile / interval scores (qs_sample / ints_sample)
-# Use univariate ensemble 1 and 2, alpha values = q_levels.
+# Sample quantile / interval scores (qs_sample / ints_sample)
+# Use univariate sample 1 and 2, alpha values = q_levels.
 rows_qs_samp <- do.call(rbind, lapply(1:2, function(eid) {
   dat <- ens_list[[eid]]
   do.call(rbind, lapply(ys_univ, function(yval) {
@@ -723,8 +723,8 @@ write_ref("quantile_sample_scores", rows_qs_samp)
 # gives alpha1 = 0.5 * (1 - 0.9) = 0.04999..., so n * alpha1 lands just below
 # an integer in floating point (24.99... at n = 500) and the complementary
 # upper level lands just above one; R's quantile() index fuzz decides which
-# order statistic is used. The ensembles are simply 1:n, reproduced exactly in
-# the Julia tests, so no ensemble CSV is needed.
+# order statistic is used. The samples are simply 1:n, reproduced exactly in
+# the Julia tests, so no sample CSV is needed.
 alpha_lo <- 0.5 * (1 - 0.9)
 alpha_hi <- 1 - alpha_lo
 fuzz_cases <- list(list(n = 500L, ys = c(10, 250.5, 490)),

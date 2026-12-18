@@ -5,7 +5,7 @@ Shared AD gradient scenarios and backend metadata for ScoringRules. Used by
 `test/ad/runtests.jl`.
 
 Scenarios cover `crps`, the generic (Distributions.jl) forms of `logs`/`dss`,
-and the sample (ensemble) forms of `logs`/`dss`, across one closed-form family
+and the sample forms of `logs`/`dss`, across one closed-form family
 per structural class the package supports: a plain continuous family
 (Normal, Logistic, Gamma, Exponential, Laplace), a bounded-support variant
 (`Truncated`, `Censored`), an extreme-value family (GEV, GPD), a finite
@@ -308,19 +308,19 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         [0.5, 2.0, 0.05], (Constant([-1.0, 0.5, 2.0]),)
     )
 
-    # --- sample (ensemble) logs/dss: gradient w.r.t. the ensemble itself,
+    # --- sample logs/dss: gradient w.r.t. the draws themselves,
     # the observation held fixed. These are the two functions #9 proposes
-    # adding member weights to — a regression harness here covers the
+    # adding sample weights to — a regression harness here covers the
     # unweighted path that change must not disturb ---------------------------
 
     _push!(
-        "Sample logs wrt ensemble",
+        "Sample logs wrt draws",
         (dat, y) -> logs(dat, y),
         [0.5, 1.2, -0.3, 2.1, 0.0], (Constant(0.8),)
     )
 
     _push!(
-        "Sample dss wrt ensemble",
+        "Sample dss wrt draws",
         (dat, y) -> dss(dat, y),
         [0.5, 1.2, -0.3, 2.1, 0.0], (Constant(0.8),)
     )

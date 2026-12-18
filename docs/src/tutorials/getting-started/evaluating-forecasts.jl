@@ -6,7 +6,7 @@ md"""
 # [Evaluating forecasts end-to-end](@id evaluating-forecasts)
 
 This tutorial walks a full forecast-evaluation workflow: score a single
-parametric forecast, score an ensemble (sample) forecast, compare two
+parametric forecast, score a sample forecast, compare two
 competing forecasters, move to a multivariate outcome, and finish by
 emphasising particular outcomes with weighted scores.
 
@@ -52,7 +52,7 @@ moments. A forecast centred closer to the outcome scores lower:
 crps(Normal(0.5, 1.0), y), crps(Normal(2.0, 1.0), y)
 
 md"""
-## Ensemble (sample) forecasts
+## Sample forecasts
 
 When the forecast is a set of simulation draws rather than a closed-form
 distribution, pass the vector directly. The CRPS then uses the empirical
@@ -60,13 +60,13 @@ distribution function (`:edf`, the default) or a Gaussian kernel estimate
 (`:kde`); the log and Dawid–Sebastiani scores follow.
 """
 
-ensemble = rand(rng, Normal(0.0, 1.0), 500)
+sample = rand(rng, Normal(0.0, 1.0), 500)
 
 (
-    edf = crps(ensemble, y),
-    kde = crps(ensemble, y; method = :kde),
-    logs = logs(ensemble, y),
-    dss = dss(ensemble, y),
+    edf = crps(sample, y),
+    kde = crps(sample, y; method = :kde),
+    logs = logs(sample, y),
+    dss = dss(sample, y),
 )
 
 md"""
@@ -97,14 +97,14 @@ composes with the usual Julia reductions.
 md"""
 ## Multivariate forecasts
 
-For a `d`-dimensional outcome, represent the ensemble as a `d × m` matrix (each
-column one member) and the observation as a length-`d` vector. Three multivariate
+For a `d`-dimensional outcome, represent the sample as a `d × m` matrix (each
+column one draw) and the observation as a length-`d` vector. Three multivariate
 scores are available: the energy score, the variogram score, and the
 maximum-mean-discrepancy score.
 """
 
 d, m = 3, 300
-X = rand(rng, Normal(0.0, 1.0), d, m)   # 3 × 300 ensemble, independent components
+X = rand(rng, Normal(0.0, 1.0), d, m)   # 3 × 300 sample, independent components
 obs = [0.2, -0.1, 0.4]
 
 (es = es(X, obs), vs = vs(X, obs), mmds = mmds(X, obs))
@@ -119,13 +119,13 @@ function; the outcome-weighted CRPS reweights by a region indicator. Both reduce
 to the ordinary CRPS when the region is the whole line.
 """
 
-tail_ensemble = rand(rng, Normal(0.0, 1.0), 500)
+tail_sample = rand(rng, Normal(0.0, 1.0), 500)
 y_tail = 1.5
 
 (
-    unweighted = crps(tail_ensemble, y_tail),
-    threshold_weighted = twcrps(tail_ensemble, y_tail; a = 1.0),
-    outcome_weighted = owcrps(tail_ensemble, y_tail; a = 1.0),
+    unweighted = crps(tail_sample, y_tail),
+    threshold_weighted = twcrps(tail_sample, y_tail; a = 1.0),
+    outcome_weighted = owcrps(tail_sample, y_tail; a = 1.0),
 )
 
 md"""

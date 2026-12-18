@@ -258,7 +258,7 @@ given directly as its `mean`, `var`iance and `skew`ness,
 ```
 
 where ``\\mu``, ``\\sigma^2`` and ``\\gamma`` are the forecast mean, variance
-and skewness. The score assesses whether the spread and skewness of an ensemble
+and skewness. The score assesses whether the spread and skewness of a sample
 forecast are consistent with its error. This is the moment-based forecast input
 mode. Lower is better.
 
@@ -288,7 +288,7 @@ function crps end
 
 # Documented under a signature rather than the bare function: a docstring on
 # the bare function would be the only one an `@docs crps` entry renders,
-# hiding the method docstrings for the normal mixture and the ensemble.
+# hiding the method docstrings for the normal mixture and the sample.
 """
     crps(d, y)
 

@@ -42,7 +42,7 @@
         end
     end
 
-    # ---------- ensemble-based quantile / interval scores ----------
+    # ---------- sample-based quantile / interval scores ----------
 
     function load_univ_ens(id::Int)
         cv, _ = References.load("ens_univ_$id")
@@ -54,7 +54,7 @@
 
     cs, ns = References.load("quantile_sample_scores")
 
-    @testset "quantile_score / interval_score (ensemble)" begin
+    @testset "quantile_score / interval_score (sample)" begin
         for i in 1:ns
             dat = univ_ens[Int(cs["ens_id"][i])]
             y = cs["y"][i]
@@ -69,11 +69,11 @@
     # At coverage 0.9 the lower level 0.5 * (1 - 0.9) puts n*p just below an
     # integer (24.99… at n = 500) and the upper level just above one, so the
     # scores are only correct if the quantile helper mirrors R's index fuzz.
-    # The ensembles are 1:n, matching generate_references.R exactly.
+    # The samples are 1:n, matching generate_references.R exactly.
 
     cf, nf = References.load("quantile_fuzz_scores")
 
-    @testset "ensemble scores at near-integer n*p" begin
+    @testset "sample scores at near-integer n*p" begin
         alpha_lo = 0.5 * (1 - 0.9)
         alpha_hi = 1 - alpha_lo
         for i in 1:nf
@@ -87,7 +87,7 @@
     end
 end
 
-@testitem "ensemble quantile scores honour the interpolation `type`" begin
+@testitem "sample quantile scores honour the interpolation `type`" begin
     using ScoringRules
 
     dat = [3.0, 7, 1, 9, 4, 2, 8, 5, 6, 10]
@@ -154,11 +154,11 @@ end
     end
 end
 
-@testitem "ensemble quantile and interval scores do not depend on the ensemble's axes" tags = [:sample] begin
+@testitem "sample quantile and interval scores do not depend on the sample's axes" tags = [:sample] begin
     using ScoringRules
     using OffsetArrays
 
-    # An ensemble with offset axes scores as the plain vector of the same
+    # A sample with offset axes scores as the plain vector of the same
     # values; the reference values are from R scoringRules 1.1.3 on that
     # plain vector.
     v = [3.0, 1.0, 2.0, 5.0, -0.5]

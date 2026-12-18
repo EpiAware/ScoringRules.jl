@@ -1,6 +1,6 @@
 # [Scoring rules reference](@id scoring-rules-reference)
 
-This page covers the multivariate ensemble scores, the weighted (threshold- and
+This page covers the multivariate sample scores, the weighted (threshold- and
 outcome-weighted) extensions, the censored and conditional likelihood scores,
 the quantile and interval scores, and the ranked probability score. All functions follow the **lower-is-better** convention.
 
@@ -8,10 +8,10 @@ For the three main univariate scores (`crps`, `logs`, `dss`) see
 [Getting started](@ref getting-started) and
 [Forecast input modes](@ref input-modes).
 
-## Multivariate ensemble scores
+## Multivariate sample scores
 
-These scores operate on a `d × m` matrix `X` where each column is one ensemble
-member, and a length-`d` observation vector `y`.
+These scores operate on a `d × m` matrix `X` where each column is one sample
+draw, and a length-`d` observation vector `y`.
 
 ### Energy score
 
@@ -38,12 +38,12 @@ es(X, y)
 ```
 
 ```@example ref
-# Per-member weights (normalised internally)
+# Sample weights (normalised internally)
 w = rand(m) .+ 0.1
 es(X, y; w = w)
 ```
 
-For unweighted ensembles with at least two exchangeable members (``m \ge 2``), pass `method = :fair` to compute the finite-ensemble unbiased energy score of Ferro (2014):
+For unweighted samples with at least two exchangeable draws (``m \ge 2``), pass `method = :fair` to compute the finite-sample unbiased energy score of Ferro (2014):
 
 ```math
 \mathrm{ES}_{\mathrm{fair}} =
@@ -58,7 +58,7 @@ es(X, y; method = :fair)
 ### Variogram score
 
 The variogram score of order ``p`` penalises differences in the variogram
-structure between the forecast ensemble and the observation:
+structure between the forecast sample and the observation:
 
 ```math
 \mathrm{VS}_p(F, y) = \sum_{k,l} w_{kl}
@@ -66,7 +66,7 @@ structure between the forecast ensemble and the observation:
 ```
 
 The default order is ``p = 0.5``. A ``d \times d`` non-negative symmetric
-pairwise weight matrix ``w_{kl}`` can be supplied as `w_vs`, and per-member
+pairwise weight matrix ``w_{kl}`` can be supplied as `w_vs`, and per-draw
 weights as `w` (as for `es`).
 
 ```@example ref
@@ -95,7 +95,7 @@ mmds(X, y)
 ```
 
 ```@example ref
-mmds(X, y; w = w)   # per-member weights
+mmds(X, y; w = w)   # sample weights
 ```
 
 ## Weighted scores
@@ -104,11 +104,11 @@ Weighted scoring rules let you emphasise a particular region of the outcome
 space. Two weighting mechanisms are available for each score.
 
 **Threshold-weighted** (`tw*`) scores apply a *chaining function* ``v``
-to the observations and ensemble members before computing the standard score.
+to the observations and draws before computing the standard score.
 The default chaining function is ``v(z) = \mathrm{clamp}(z, a, b)``, which
 focuses attention on outcomes in the interval ``(a, b)``.
 
-**Outcome-weighted** (`ow*`) scores instead assign each ensemble member a
+**Outcome-weighted** (`ow*`) scores instead assign each draw a
 *weight function* value ``w(x_i)``. The default weight function is the
 indicator ``w(z) = \mathbf{1}\{a < z < b\}``.
 
@@ -135,7 +135,7 @@ twcrps(dat, y1d; chain_func = z -> max(z, 0.0))
 
 `clogs` computes the censored (`cens = true`, the default) and conditional
 (`cens = false`) likelihood scores of Diks, Panchenko & van Dijk (2011),
-based on a Gaussian kernel density estimate ``\hat{f}`` of the ensemble and
+based on a Gaussian kernel density estimate ``\hat{f}`` of the sample and
 the window ``(a, b)``, with ``P = \hat{F}(b) - \hat{F}(a)`` the estimated
 probability of the window.
 
@@ -195,9 +195,9 @@ owmmds(X, y; a = 0.0)
 For multivariate weighted scores, `a` and `b` can be scalars (broadcast to
 all dimensions) or length-`d` vectors. A custom `chain_func` or `weight_func`
 can be supplied when the default interval-based functions do not suit. All
-weighted scores also take per-member weights `w`: the `tw*` scores weight the
-chained ensemble, and the `ow*` scores multiply the outcome weights by the
-member weights, as in R.
+weighted scores also take sample weights `w`: the `tw*` scores weight the
+chained sample, and the `ow*` scores multiply the outcome weights by the
+sample weights, as in R.
 
 ### Smooth weights
 
