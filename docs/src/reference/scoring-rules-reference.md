@@ -264,6 +264,36 @@ In this package the `level` argument is the nominal *coverage* ``1 - \alpha``
 interval_score(-1.645, 1.645, 0.5, 0.9)
 ```
 
+`decompose(interval_score, ...)` splits the score into the width of the interval (`dispersion`) and the penalties for an observation below it (`overprediction`) or above it (`underprediction`). The three parts sum to the score:
+
+```@example ref
+decompose(interval_score, -1.645, 1.645, 2.5, 0.9)
+```
+
+### Weighted interval score
+
+The weighted interval score (Bracher et al. 2021) combines a median forecast ``m`` and ``K`` central prediction intervals with coverage levels ``1 - \alpha_1, \ldots, 1 - \alpha_K``:
+
+```math
+\mathrm{WIS}(y) = \frac{1}{K + 1/2}\Bigl(\tfrac{1}{2}|y - m| + \sum_{k=1}^{K} \frac{\alpha_k}{2}\,\mathrm{IS}_{\alpha_k}(\ell_k, u_k, y)\Bigr)
+```
+
+With these weights it equals twice the mean quantile score over the ``2K + 1`` quantile levels. `wis` takes either the interval bounds, median and coverages, or quantile levels and forecasts, where every level other than 0.5 needs its partner at one minus that level:
+
+```@example ref
+wis([-0.674, -1.282], [0.674, 1.282], 0.0, 1.5, [0.5, 0.8])
+```
+
+```@example ref
+wis([0.1, 0.25, 0.5, 0.75, 0.9], [-1.282, -0.674, 0.0, 0.674, 1.282], 1.5)
+```
+
+`decompose(wis, ...)` returns the same split as `decompose(interval_score, ...)`, with each part weighted and divided by ``K + 1/2`` as in the sum above:
+
+```@example ref
+decompose(wis, [0.1, 0.25, 0.5, 0.75, 0.9], [-1.282, -0.674, 0.0, 0.674, 1.282], 1.5)
+```
+
 ## Ranked probability score
 
 The ranked probability score (Epstein 1969) is for categorical / ordinal
@@ -316,6 +346,7 @@ pit([0.25, 0.5, 0.75], [1.0, 2.0, 3.0], 2.5)
 - Diks, C., Panchenko, V., & van Dijk, D. (2011). Likelihood-based scoring rules for comparing density forecasts in tails. *Journal of Econometrics*, 163, 215–230. [doi:10.1016/j.jeconom.2011.04.001](https://doi.org/10.1016/j.jeconom.2011.04.001)
 - Gneiting, T. & Raftery, A. E. (2007). Strictly Proper Scoring Rules, Prediction, and Estimation. *JASA*, 102, 359–378.
 - Scheuerer, M. & Hamill, T. M. (2015). Variogram-based proper scoring rules for probabilistic forecasts of multivariate quantities. *Monthly Weather Review*, 143, 1321–1334.
+- Bracher, J., Ray, E. L., Gneiting, T., & Reich, N. G. (2021). Evaluating epidemic forecasts in an interval format. *PLOS Computational Biology*, 17(2), e1008618. [doi:10.1371/journal.pcbi.1008618](https://doi.org/10.1371/journal.pcbi.1008618)
 - Epstein, E. S. (1969). A scoring system for probability forecasts of ranked categories. *Journal of Applied Meteorology and Climatology*, 8, 985–987.
 - Ferro, C. A. T. (2014). Fair scores for ensemble forecasts. *Quarterly Journal of the Royal Meteorological Society*, 140, 1917–1923. [doi:10.1002/qj.2270](https://doi.org/10.1002/qj.2270)
 - Krüger, F., Lerch, S., Thorarinsdottir, T. L., & Gneiting, T. (2021). Predictive inference based on Markov chain Monte Carlo output. *International Statistical Review*, 89, 274–301. [doi:10.1111/insr.12405](https://doi.org/10.1111/insr.12405)

@@ -61,6 +61,7 @@ export weight_function, chaining_function
 export clogs
 # Quantile / interval scores and the ranked probability score
 export quantile_score, interval_score, rps
+export wis, decompose
 # Distribution types provided here (not in Distributions.jl)
 export LogLaplace, TwoPieceNormal, TwoPieceExponential, BoundaryMass
 

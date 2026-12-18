@@ -284,6 +284,11 @@ function ess_moments(y::Real, mean::Real, var::Real, skew::Real)
     return (var - e^2 - e * sqrt(var) * skew)^2
 end
 
+function crps end
+
+# Documented under a signature rather than the bare function: a docstring on
+# the bare function would be the only one an `@docs crps` entry renders,
+# hiding the method docstrings for the normal mixture and the ensemble.
 """
     crps(d, y)
 
@@ -312,4 +317,4 @@ julia> crps(Normal(0, 1), 0.5)
 0.3314035312548559
 ```
 """
-function crps end
+crps(d, y)
