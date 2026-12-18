@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" role="img" aria-label="ScoringRules.jl logo">
+  <title>ScoringRules.jl</title>
+  <desc>A predictive CDF in sky blue against the emerald step function of an observation, marked in rose, with the CRPS discrepancy between them shaded violet, in a slate hexagon.</desc>
+  <polygon points="200,30 364.5,125 364.5,315 200,410 35.5,315 35.5,125" fill="none" stroke="#71809a" stroke-width="3" stroke-linejoin="round" opacity="0.7"/>
+  <g transform="translate(200 185) scale(1.75) translate(-100 -90)">
+    <path d="M 40,52 H 160" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2.4 2.4" stroke-linecap="round" opacity="0.8"/>
+    <path d="M 40,128 H 160" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M 40.0,128.0 C 78.0,128.0 84.0,90.0 100.0,90.0 L 100,128 Z" fill="#8b5cf6" fill-opacity="0.3"/>
+    <path d="M 100,90 C 116.0,90.0 122.0,52.0 160.0,52.0 L 100,52 Z" fill="#8b5cf6" fill-opacity="0.3"/>
+    <path d="M 40.0,128.0 L 100.0,128.0 L 100.0,52.0 L 160.0,52.0" fill="none" stroke="#10b981" stroke-width="2.6999999999999997" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 40.0,128.0 C 78.0,128.0 84.0,90.0 100.0,90.0 C 116.0,90.0 122.0,52.0 160.0,52.0" fill="none" stroke="#0ea5e9" stroke-width="3.0" stroke-linecap="round"/>
+    <circle cx="100" cy="128" r="3.5999999999999996" fill="#f43f5e" stroke="none" stroke-width="1.2"/>
+  </g>
+  <text x="200" y="338" text-anchor="middle" textLength="236" lengthAdjust="spacingAndGlyphs" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="600" fill="#71809a">ScoringRules.jl</text>
+</svg>
