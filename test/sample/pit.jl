@@ -8,8 +8,11 @@
     @test hi ≈ cdf(Poisson(3), 2)
     @test hi - lo ≈ pdf(Poisson(3), 2)
     @test pit(Poisson(3), 0) == (0.0, cdf(Poisson(3), 0))
-    # Off the integer support the PMF is zero: no range.
+    # Away from an atom the PMF is zero: no range.
     @test pit(Poisson(3), 2.5) == (cdf(Poisson(3), 2.5), cdf(Poisson(3), 2.5))
+    # Atoms need not be integers.
+    dnp = DiscreteNonParametric([0.5, 1.5, 2.5], [0.2, 0.3, 0.5])
+    @test all(pit(dnp, 1.5) .≈ (0.2, 0.5))
     lo, hi = pit(Binomial(10, 0.3), 4)
     @test hi - lo ≈ pdf(Binomial(10, 0.3), 4)
 
