@@ -1,5 +1,6 @@
 ## Unreleased
 
+- `pit(d, y)`, `pit(dat, y)` and `pit(q_levels, q_forecasts, y)` give the probability integral transform of a single distribution, sample or quantile forecast as a `(lower, upper)` range. For a continuous forecast the range is a point. `randomise = true` draws a value from the range, as in the randomised PIT of Czado, Gneiting and Held (2009).
 - `wis` computes the weighted interval score of Bracher et al. (2021) from a median and central intervals or from a set of quantile forecasts. `decompose(wis, ...)` and `decompose(interval_score, ...)` split the weighted interval score and the interval score into dispersion, overprediction and underprediction.
 - `crps` for `GeneralizedExtremeValue` and `GeneralizedPareto` stays accurate as the shape nears 0: the GEV switches to its Gumbel limit at `|ξ| < 1.5e-7` rather than `1e-12`, cutting the worst error near the switch from about 1e-2 to 1e-7 relative, and the GPD is computed through `log1p`, so it reaches the exponential limit with no threshold and its derivative in the shape is continuous at 0. A GEV forecast scores `Inf` at an infinite observation at every shape; it used to return `NaN` at shape 0.
 - `crps(::Poisson, y)` returns `NaN` for a `NaN` observation, `Inf` for an infinite one and a finite score for an observation beyond the range of `Int`, as R's `crps_pois` does. It used to throw.
