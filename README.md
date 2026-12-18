@@ -49,7 +49,7 @@ The interface follows Julia conventions:
 
 ## Related packages
 
-- [scoringRules](https://github.com/FK83/scoringRules) (R) is the package this one was ported from. The test suite checks values against it.
+- [scoringRules](https://github.com/FK83/scoringRules) (R) is the package this one was ported from.
 - [scoringutils](https://github.com/epiforecasts/scoringutils) (R) builds forecast evaluation on top of `scoringRules`.
 - [Distributions.jl](https://github.com/JuliaStats/Distributions.jl) provides the distribution types the parametric scores dispatch on.
 - [CensoredDistributions.jl](https://github.com/EpiAware/CensoredDistributions.jl) is the EpiAware package whose structure, testing and CI this one follows.
