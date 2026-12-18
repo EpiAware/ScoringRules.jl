@@ -70,7 +70,7 @@ The R package `scoringRules` was written by:
 - Sam Allen ([0000-0003-1971-8277](https://orcid.org/0000-0003-1971-8277))
 - Maximiliane Graeter (contributor)
 
-If you use ScoringRules.jl, please cite their work:
+If you use a score that comes from `scoringRules`, please cite their work:
 
 > Jordan, A., Krüger, F., & Lerch, S. (2019). Evaluating Probabilistic Forecasts with scoringRules. *Journal of Statistical Software*, 90(12), 1–37. <https://doi.org/10.18637/jss.v090.i12>
 
