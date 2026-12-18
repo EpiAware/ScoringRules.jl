@@ -10,8 +10,12 @@
 # Gneiting, T. and Raftery, A. E. (2007): Strictly proper scoring rules,
 #   prediction and estimation, Journal of the American Statistical Association
 #   102, 359–378. https://doi.org/10.1198/016214506000001437
+#
+# Bracher, J., Ray, E. L., Gneiting, T. and Reich, N. G. (2021): Evaluating
+#   epidemic forecasts in an interval format, PLOS Computational Biology 17,
+#   e1008618. https://doi.org/10.1371/journal.pcbi.1008618
 
-export quantile_score, interval_score
+export quantile_score, interval_score, wis, decompose
 
 # ---------------------------------------------------------------------------
 # Internal helpers
@@ -277,9 +281,7 @@ julia> interval_score(-1.64, 1.64, 0.5, 0.9)
 ```
 """
 function interval_score(lower::Real, upper::Real, y::Real, level::Real)
-    0 < level < 1 || throw(ArgumentError("level must lie strictly in (0, 1), got $level"))
-    lower <= upper ||
-        throw(ArgumentError("lower must not exceed upper, got lower=$lower, upper=$upper"))
+    _check_interval(lower, upper, level)
     return _ints_quantile(y, lower, upper, level)
 end
 
@@ -323,4 +325,292 @@ function interval_score(
     lower = _quantile_hf(dat, alpha1, type)
     upper = _quantile_hf(dat, alpha2, type)
     return _ints_quantile(y, lower, upper, level)
+end
+
+# ---------------------------------------------------------------------------
+# Public API — interval score components and weighted interval score
+# ---------------------------------------------------------------------------
+
+function _check_interval(lower::Real, upper::Real, level::Real)
+    0 < level < 1 || throw(ArgumentError("level must lie strictly in (0, 1), got $level"))
+    lower <= upper ||
+        throw(ArgumentError("lower must not exceed upper, got lower=$lower, upper=$upper"))
+    return nothing
+end
+
+function decompose end
+
+# The contract is documented under a signature with no method behind it. A
+# docstring on the bare function would be the only one an `@docs decompose`
+# entry renders, hiding the per-method docstrings below.
+"""
+    decompose(score, args...)
+
+The score `score(args...)` split into named parts that sum to it, as a
+`NamedTuple`: `sum(decompose(score, args...))` equals `score(args...)`, up
+to rounding. Pass the scoring function itself as `score`, followed by the
+arguments it takes.
+
+The interval and weighted interval scores split into
+`(; dispersion, overprediction, underprediction)`, the names R `scoringutils`
+uses: the width of the forecast, the penalty for an observation below it (the
+forecast was too high) and the penalty for an observation above it (the
+forecast was too low). Methods exist for
+- [`interval_score`](@ref): `decompose(interval_score, lower, upper, y, level)`;
+- [`wis`](@ref): `decompose(wis, lower, upper, median, y, levels)` and
+  `decompose(wis, q_levels, q_forecasts, y)`.
+
+A score with no split here, such as [`crps`](@ref), throws a `MethodError`.
+
+# Examples
+
+```jldoctest
+julia> using ScoringRules
+
+julia> c = decompose(wis, [4.0, 2.0], [6.5, 8.0], 5.0, 9.0, [0.5, 0.8]);
+
+julia> sum(c) ≈ wis([4.0, 2.0], [6.5, 8.0], 5.0, 9.0, [0.5, 0.8])
+true
+```
+"""
+decompose(score::Function)
+
+"""
+    decompose(interval_score, lower, upper, y, level)
+
+The interval score `interval_score(lower, upper, y, level)` split into the
+width of the interval and the penalties for an observation outside it.
+
+# Arguments
+As for [`interval_score(lower, upper, y, level)`](@ref interval_score).
+
+# Returns
+A `NamedTuple` `(; dispersion, overprediction, underprediction)` whose
+entries sum to the interval score:
+- `dispersion`      — the width `upper - lower`.
+- `overprediction`  — `(2 / (1-level)) * (lower - y)` when `y < lower`, else 0:
+                      the forecast was too high.
+- `underprediction` — `(2 / (1-level)) * (y - upper)` when `y > upper`, else 0:
+                      the forecast was too low.
+
+The names follow R `scoringutils`. Its `interval_score` with
+`weigh = FALSE` gives the same values; with the default `weigh = TRUE` it
+multiplies each of them by `(1-level)/2`.
+
+# Examples
+
+```jldoctest
+julia> using ScoringRules
+
+julia> decompose(interval_score, -1.64, 1.64, 2.5, 0.9)
+(dispersion = 3.28, overprediction = 0.0, underprediction = 17.200000000000006)
+```
+"""
+function decompose(
+        ::typeof(interval_score), lower::Real, upper::Real, y::Real, level::Real
+    )
+    _check_interval(lower, upper, level)
+    lf, uf, yf = float(lower), float(upper), float(y)
+    scale = 2 / (1 - level)
+    return (;
+        dispersion = uf - lf,
+        overprediction = scale * max(lf - yf, zero(lf)),
+        underprediction = scale * max(yf - uf, zero(uf)),
+    )
+end
+
+function _check_wis_intervals(
+        lower::AbstractVector, upper::AbstractVector,
+        levels::AbstractVector
+    )
+    length(lower) == length(upper) == length(levels) ||
+        throw(DimensionMismatch("lower, upper and levels must have the same length"))
+    for (l, u, level) in zip(lower, upper, levels)
+        _check_interval(l, u, level)
+    end
+    return nothing
+end
+
+# Bracher et al. (2021), eq. 3, with weights (1-level)/2 on each interval and
+# 1/2 on the median. Multiplying the interval score's penalty factor
+# 2/(1-level) by its weight (1-level)/2 leaves 1, so each penalty enters as the
+# plain distance of the observation beyond the bound.
+function _wis_split(lower, upper, median::Real, y::Real, levels)
+    yf, mf = float(y), float(median)
+    overprediction = max(mf - yf, zero(mf)) / 2
+    underprediction = max(yf - mf, zero(mf)) / 2
+    dispersion = zero(overprediction)
+    for (l, u, level) in zip(lower, upper, levels)
+        lf, uf = float(l), float(u)
+        dispersion += (1 - level) / 2 * (uf - lf)
+        overprediction += max(lf - yf, zero(lf))
+        underprediction += max(yf - uf, zero(uf))
+    end
+    denom = length(levels) + 1 / 2
+    return (;
+        dispersion = dispersion / denom,
+        overprediction = overprediction / denom,
+        underprediction = underprediction / denom,
+    )
+end
+
+# Levels within this distance of summing to one are taken as a symmetric
+# pair, so that levels written as decimals such as 0.025 and 0.975 pair up.
+const _LEVEL_PAIR_TOL = 1.0e-10
+
+# Splits quantile levels and forecasts into the median and the central
+# intervals, ordered from the widest interval to the narrowest.
+function _quantiles_to_intervals(q_levels::AbstractVector, q_forecasts::AbstractVector)
+    length(q_levels) == length(q_forecasts) ||
+        throw(DimensionMismatch("q_levels and q_forecasts must have the same length"))
+    isempty(q_levels) && throw(ArgumentError("q_levels must not be empty"))
+    all(a -> 0 < a < 1, q_levels) ||
+        throw(ArgumentError("all quantile levels must lie strictly in (0, 1)"))
+    allunique(q_levels) || throw(ArgumentError("quantile levels must not repeat"))
+    levels = collect(q_levels)
+    forecasts = collect(q_forecasts)
+    imed = findfirst(==(0.5), levels)
+    isnothing(imed) &&
+        throw(ArgumentError("the quantile levels must include the median level 0.5"))
+    others = deleteat!(collect(eachindex(levels)), imed)
+    unpaired = [
+        levels[i] for i in others
+            if !any(j -> abs(levels[i] + levels[j] - 1) <= _LEVEL_PAIR_TOL, others)
+    ]
+    isempty(unpaired) || throw(
+        ArgumentError(
+            "quantile levels must form symmetric central intervals; " *
+                "these levels have no partner at 1 - level: $unpaired"
+        )
+    )
+    order = sortperm(levels[others])
+    lo_idx = others[order[1:(end ÷ 2)]]
+    hi_idx = others[reverse(order)[1:(end ÷ 2)]]
+    # A level can lie within the tolerance of more than one partner, so every
+    # level having a partner does not mean the sorted levels pair up; an odd
+    # count of non-median levels cannot pair up at all.
+    one_to_one = iseven(length(others)) && all(
+        abs(levels[l] + levels[h] - 1) <= _LEVEL_PAIR_TOL for (l, h) in zip(lo_idx, hi_idx)
+    )
+    one_to_one ||
+        throw(ArgumentError("quantile levels must pair up one-to-one around 0.5"))
+    lower = forecasts[lo_idx]
+    upper = forecasts[hi_idx]
+    coverage = [1 - 2 * levels[i] for i in lo_idx]
+    return lower, upper, forecasts[imed], coverage
+end
+
+"""
+    wis(lower, upper, median, y, levels)
+    wis(q_levels, q_forecasts, y)
+
+Weighted interval score (Bracher et al. 2021) of a forecast given as a median
+and ``K`` central prediction intervals, evaluated at observation `y`.
+
+The score is
+
+    WIS = (|y - median| / 2 + Σₖ (αₖ/2) * ISₖ) / (K + 1/2)
+
+where `ISₖ = interval_score(lower[k], upper[k], y, levels[k])` and
+`αₖ = 1 - levels[k]`. With these weights the WIS equals twice the mean
+[`quantile_score`](@ref) over the ``2K + 1`` quantile levels, and approximates
+the CRPS as the number of intervals grows. Lower values indicate better
+forecasts.
+
+# Arguments
+- `lower`, `upper` — `AbstractVector`s of interval bounds, one entry per
+                     interval.
+- `median`         — scalar median forecast.
+- `y`              — scalar observation.
+- `levels`         — `AbstractVector` of nominal coverages, each in (0, 1), as
+                     for [`interval_score`](@ref) (`0.8` for an 80 % interval).
+                     Pass an empty vector to score the median alone.
+
+In the second form the forecast is a set of quantiles, as for
+[`quantile_score`](@ref):
+- `q_levels`    — `AbstractVector` of quantile levels in (0, 1), in any order.
+                  They must include 0.5, and every other level α must come
+                  with 1 - α; the pair forms the interval at coverage 1 - 2α.
+- `q_forecasts` — the quantile forecasts, one per level.
+
+# Returns
+A scalar score. [`decompose(wis, ...)`](@ref decompose) returns its split
+into dispersion, overprediction and underprediction.
+
+R `scoringutils::wis` with its defaults (`weigh = TRUE`,
+`count_median_twice = FALSE`) gives the same values. The R package
+`scoringRules` has no weighted interval score.
+
+# Examples
+
+```jldoctest
+julia> using ScoringRules
+
+julia> wis([4.0, 2.0], [6.5, 8.0], 5.0, 9.0, [0.5, 0.8])
+2.69
+
+julia> wis([0.1, 0.25, 0.5, 0.75, 0.9], [2.0, 4.0, 5.0, 6.5, 8.0], 9.0)
+2.69
+```
+"""
+function wis(
+        lower::AbstractVector, upper::AbstractVector, median::Real, y::Real,
+        levels::AbstractVector
+    )
+    return sum(decompose(wis, lower, upper, median, y, levels))
+end
+
+function wis(q_levels::AbstractVector, q_forecasts::AbstractVector, y::Real)
+    return sum(decompose(wis, q_levels, q_forecasts, y))
+end
+
+"""
+    decompose(wis, lower, upper, median, y, levels)
+    decompose(wis, q_levels, q_forecasts, y)
+
+The weighted interval score [`wis`](@ref) split into the weighted widths of
+the intervals and the penalties for an observation outside them.
+
+# Arguments
+As for [`wis`](@ref).
+
+# Returns
+A `NamedTuple` `(; dispersion, overprediction, underprediction)` whose
+entries sum to the score:
+- `dispersion`      — the `decompose(interval_score, ...)` dispersions,
+                      each weighted by (1-level)/2, summed and divided by
+                      K + 1/2 for K intervals. The median has no width.
+- `overprediction`  — the overprediction penalties weighted and divided in
+                      the same way, with `max(median - y, 0)` added at
+                      weight 1/2: the forecast was too high.
+- `underprediction` — likewise for the underprediction penalties, with
+                      `max(y - median, 0)` at weight 1/2: the forecast was
+                      too low.
+
+These are the `dispersion`, `overprediction` and `underprediction` that R
+`scoringutils::wis` returns with `separate_results = TRUE`.
+
+# Examples
+
+```jldoctest
+julia> using ScoringRules
+
+julia> decompose(wis, [4.0, 2.0], [6.5, 8.0], 5.0, 9.0, [0.5, 0.8])
+(dispersion = 0.48999999999999994, overprediction = 0.0, underprediction = 2.2)
+```
+"""
+function decompose(
+        ::typeof(wis), lower::AbstractVector, upper::AbstractVector, median::Real, y::Real,
+        levels::AbstractVector
+    )
+    _check_wis_intervals(lower, upper, levels)
+    return _wis_split(lower, upper, median, y, levels)
+end
+
+function decompose(
+        ::typeof(wis), q_levels::AbstractVector, q_forecasts::AbstractVector, y::Real
+    )
+    lower, upper, median, levels = _quantiles_to_intervals(q_levels, q_forecasts)
+    _check_wis_intervals(lower, upper, levels)
+    return _wis_split(lower, upper, median, y, levels)
 end
