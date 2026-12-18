@@ -32,7 +32,7 @@ value drawn uniformly from that range using `rng`.
   - `dat`: a vector of samples.
   - `q_levels`, `q_forecasts`: quantile levels in (0, 1) and the quantiles at those levels.
   - `y`: the observation.
-  - `randomise`: draw one value uniformly from the range instead of returning it.
+  - `randomise`: return one value drawn uniformly from the range instead of the range itself.
   - `rng`: random number generator used when `randomise = true`.
 
 # Examples
@@ -81,8 +81,8 @@ function pit(
         randomise::Bool = false, rng::AbstractRNG = Random.default_rng()
     )
     upper = cdf(d, y)
-    # Subtracting the PMF avoids relying on how `cdf` treats arguments just
-    # below an atom, and holds for atoms that are not integers.
+    # Subtracting the PMF works for atoms that are not integers and does not
+    # depend on how `cdf` treats arguments just below an atom.
     lower = max(upper - pdf(d, y), zero(upper))
     return _pit_result(lower, upper, randomise, rng)
 end
