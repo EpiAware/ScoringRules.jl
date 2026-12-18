@@ -350,10 +350,8 @@ end
     using ScoringRules
 
     dat = [0, 1, 1, 2, 2, 2, 3, 5]
-    # Share of members equal to the observation.
     @test logs(dat, 2; method = :pmf) ≈ -log(3 / 8)
     @test logs(dat, 1.0; method = :pmf) ≈ -log(2 / 8)
-    # Unlike the kernel score, mass is not spread to unobserved counts.
     @test logs(dat, 4; method = :pmf) == Inf
     @test logs(dat, 4; method = :pmf, offset = 0.01) ≈ -log(0.01)
     @test logs(dat, 2; method = :pmf, offset = 0.01) ≈ -log(3 / 8 + 0.01)
