@@ -30,12 +30,39 @@ end
 # GEV
 # ---------------------------------------------------------------------------
 
+# d/dξ of the standardised GEV CRPS at ξ = 0, as a series with positive terms
+# in u = e^{-y}; beyond u = 60 the sum is E[S²] to rounding.
+function _gev_gumbel_shape_slope(y::Real)
+    T = float(typeof(y))
+    ln2 = log(T(2))
+    γ = -digamma(one(T))
+    ES2 = γ^2 + T(π)^2 / 6
+    K = (ES2 + 2 * γ * ln2 + ln2^2) / 2
+    u = exp(-y)
+    u > 60 && return ES2 - K
+    u < eps(T) && return -K      # u → 0 limit; avoids 0 * Inf at huge y
+    lnu = -y
+    term = u * exp(-u)           # e^{-u} u^m / m! at m = 1
+    H = one(T)
+    H2 = one(T)
+    total = term * ((lnu - H)^2 + H2)
+    m = 1
+    while m < u || term > eps(T) * total
+        m += 1
+        term *= u / m
+        H += 1 / T(m)
+        H2 += 1 / T(m)^2
+        total += term * ((lnu - H)^2 + H2)
+    end
+    return total - K
+end
+
 """
 CRPS of a GEV(location, scale, shape) forecast at observation `y`,
 in closed form (Friederichs & Thorarinsdottir 2012). Shape must be < 1.
 
 The Gumbel limit (|shape| below `_SHAPE_ATOL`) is handled analytically via
-the exponential integral Ei.
+the exponential integral Ei, plus the first-order term in the shape.
 """
 function _crps_gev(y::Real, shape::Real, location::Real = 0.0, scale::Real = 1.0)
     scale < 0 && return oftype(float(y), NaN)
@@ -54,13 +81,13 @@ function _crps_gev(y::Real, shape::Real, location::Real = 0.0, scale::Real = 1.0
         # underflow: Ei(-t) = γ_E + log t - t + O(t²) gives
         # out = y_std - γ_E - log 2 + 2·exp(-y_std), exact to 1e-28 relative.
         y_std + digamma(one(float(y_std))) - log(oftype(float(y_std), 2)) +
-            2 * exp(-y_std)
+            2 * exp(-y_std) + shape * _gev_gumbel_shape_slope(y_std)
     elseif abs(shape) < _SHAPE_ATOL
         # Gumbel limit: use exponential integral Ei
         # out = -y_std + γ_E - log 2 - 2·Ei(-exp(-y_std))
         # where γ_E = -digamma(1)
         -y_std - digamma(one(float(y_std))) - log(oftype(float(y_std), 2)) -
-            2 * expinti(-exp(-y_std))
+            2 * expinti(-exp(-y_std)) + shape * _gev_gumbel_shape_slope(y_std)
     else
         # General case
         x_inner = 1 + shape * y_std
