@@ -436,3 +436,27 @@ end
     od, ow = OffsetArray(dat, 0:3), OffsetArray(w, 0:3)
     @test twcrps(od, 0.2; a = -1, b = 1, w = ow) ≈ twcrps(dat, 0.2; a = -1, b = 1, w = w)
 end
+
+@testitem "owes and owmmds return missing for a missing observation" begin
+    using ScoringRules
+    X = [0.1 0.5 -0.3 0.8; 0.2 -0.4 0.9 0.0]
+
+    for y in ([0.0, missing], [missing, missing], Union{Missing, Float64}[0.0, 0.0])
+        for kw in ((;), (; a = -1.0, b = 1.0), (; weight_func = z -> 1.0))
+            if all(!ismissing, y)
+                # A complete observation of the widened type scores as usual.
+                @test owes(X, y; kw...) ≈ owes(X, Float64.(y); kw...)
+                @test owmmds(X, y; kw...) ≈ owmmds(X, Float64.(y); kw...)
+            elseif haskey(kw, :weight_func)
+                continue
+            else
+                @test owes(X, y; kw...) === missing
+                @test owmmds(X, y; kw...) === missing
+            end
+        end
+    end
+
+    # Member weights do not change the result for a missing observation.
+    @test owes(X, [0.0, missing]; w = [1.0, 2.0, 3.0, 4.0]) === missing
+    @test owmmds(X, [0.0, missing]; w = [1.0, 2.0, 3.0, 4.0]) === missing
+end
