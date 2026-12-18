@@ -53,8 +53,8 @@ What that means in practice:
   forecasts alike.
 - **Multivariate scores** — energy score (`es`), variogram score (`vs`) and the
   maximum-mean-discrepancy score (`mmds`) for ensemble forecasts.
-- **Quantile and categorical scores** — `quantile_score`, `interval_score` and
-  the ranked probability score (`rps`).
+- **Quantile and categorical scores** — `quantile_score`, `interval_score`, the
+  weighted interval score (`wis`) and the ranked probability score (`rps`).
 
 All scores are negatively oriented, so a lower score is a better forecast, and
 they broadcast with the usual dot syntax.
@@ -79,7 +79,9 @@ full list of supported families and scores.
   weighted scoring rules provided here, and of the values the test suite
   validates against.
 - [scoringutils](https://github.com/epiforecasts/scoringutils) (R) — applied
-  forecast-evaluation utilities built on top of `scoringRules`.
+  forecast-evaluation utilities built on top of `scoringRules`; the reference
+  for `wis` and for the split of the interval scores by `decompose`, which
+  `scoringRules` lacks.
 - [Distributions.jl](https://github.com/JuliaStats/Distributions.jl) — supplies
   the distribution types that the parametric scores dispatch on.
 - [CensoredDistributions.jl](https://github.com/EpiAware/CensoredDistributions.jl)

@@ -210,3 +210,170 @@ end
         end
     end
 end
+
+@testitem "wis and interval score components match R scoringutils" tags = [:sample] begin
+    using ScoringRules
+
+    levels = [0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95]
+    q = [1.0, 2.0, 4.0, 5.0, 6.5, 8.0, 10.0]
+    # Below every interval, on the lowest bound, on the 80 % lower bound,
+    # inside, on the 50 % lower bound, at the median, inside the 50 %
+    # interval, on the 80 % upper bound, above it, on the highest bound and
+    # above every interval.
+    ys = [-1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 5.7, 8.0, 9.0, 10.0, 12.0]
+
+    # R scoringutils 2.1.2:
+    #   wis(y, matrix(q, nrow = 1), levels, separate_results = TRUE)
+    # Columns: wis, dispersion, overprediction, underprediction.
+    wis_ref = [
+        4.19285714285714 0.478571428571429 3.71428571428571 0.0
+        2.19285714285714 0.478571428571429 1.71428571428571 0.0
+        1.47857142857143 0.478571428571429 1.0 0.0
+        1.05 0.478571428571429 0.571428571428571 0.0
+        0.621428571428572 0.478571428571429 0.142857142857143 0.0
+        0.478571428571429 0.478571428571429 0.0 0.0
+        0.578571428571429 0.478571428571429 0.0 0.1
+        1.33571428571429 0.478571428571429 0.0 0.857142857142857
+        2.05 0.478571428571429 0.0 1.57142857142857
+        2.76428571428571 0.478571428571429 0.0 2.28571428571429
+        4.76428571428571 0.478571428571429 0.0 4.28571428571429
+    ]
+
+    # R scoringutils 2.1.2:
+    #   scoringutils:::interval_score(y, 2, 8, 80, weigh = FALSE,
+    #                                 separate_results = TRUE)
+    # Columns: interval_score, dispersion, overprediction, underprediction.
+    is_ref = [
+        36.0 6.0 30.0 0.0
+        16.0 6.0 10.0 0.0
+        6.0 6.0 0.0 0.0
+        6.0 6.0 0.0 0.0
+        6.0 6.0 0.0 0.0
+        6.0 6.0 0.0 0.0
+        6.0 6.0 0.0 0.0
+        6.0 6.0 0.0 0.0
+        16.0 6.0 0.0 10.0
+        26.0 6.0 0.0 20.0
+        46.0 6.0 0.0 40.0
+    ]
+    # The same call with the default weigh = TRUE.
+    is_weighted_ref = [3.6, 1.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 1.6, 2.6, 4.6]
+
+    lower = [4.0, 2.0, 1.0]
+    upper = [6.5, 8.0, 10.0]
+    coverage = [0.5, 0.8, 0.9]
+    rtol = 1.0e-12
+    atol = 1.0e-12
+
+    for (i, y) in enumerate(ys)
+        @testset "y = $y" begin
+            for c in (decompose(wis, levels, q, y), decompose(wis, lower, upper, 5.0, y, coverage))
+                @test c.dispersion ≈ wis_ref[i, 2] rtol = rtol atol = atol
+                @test c.overprediction ≈ wis_ref[i, 3] rtol = rtol atol = atol
+                @test c.underprediction ≈ wis_ref[i, 4] rtol = rtol atol = atol
+            end
+            @test wis(levels, q, y) ≈ wis_ref[i, 1] rtol = rtol
+            @test wis(lower, upper, 5.0, y, coverage) ≈ wis_ref[i, 1] rtol = rtol
+
+            c = decompose(interval_score, 2.0, 8.0, y, 0.8)
+            @test c.dispersion ≈ is_ref[i, 2] rtol = rtol
+            @test c.overprediction ≈ is_ref[i, 3] rtol = rtol atol = atol
+            @test c.underprediction ≈ is_ref[i, 4] rtol = rtol atol = atol
+            @test interval_score(2.0, 8.0, y, 0.8) ≈ is_ref[i, 1] rtol = rtol
+            @test (1 - 0.8) / 2 * interval_score(2.0, 8.0, y, 0.8) ≈ is_weighted_ref[i] rtol = rtol
+        end
+    end
+end
+
+@testitem "wis equals twice the mean quantile score" tags = [:sample] begin
+    using ScoringRules
+
+    levels = [0.025, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.975]
+    q = [-2.1, -1.7, -1.3, -0.8, -0.5, -0.2, 0.1, 0.3, 0.6, 0.9, 1.4, 1.8, 2.3]
+    for y in (-3.0, -1.3, -0.4, 0.1, 0.45, 2.3, 4.0)
+        @test wis(levels, q, y) ≈ 2 * quantile_score(levels, q, y) rtol = 1.0e-12
+    end
+
+    # The quantile levels may come in any order.
+    p = [7, 1, 13, 4, 10, 2, 12, 3, 11, 5, 9, 6, 8]
+    @test wis(levels[p], q[p], 0.7) ≈ wis(levels, q, 0.7) rtol = 1.0e-14
+
+    # The median alone scores its absolute error.
+    @test wis([0.5], [1.5], 4.0) == 2.5
+    @test wis(Float64[], Float64[], 1.5, 4.0, Float64[]) == 2.5
+end
+
+@testitem "wis and interval score components sum to the score" tags = [:sample] begin
+    using ScoringRules
+
+    levels = [0.1, 0.25, 0.5, 0.75, 0.9]
+    q = [-1.28, -0.67, 0.0, 0.67, 1.28]
+    for y in (-2.0, -1.28, -0.3, 0.0, 0.9, 1.28, 3.5)
+        c = decompose(wis, levels, q, y)
+        @test c isa NamedTuple{(:dispersion, :overprediction, :underprediction), NTuple{3, Float64}}
+        @test sum(c) == wis(levels, q, y)
+        @test c.overprediction == 0 || c.underprediction == 0
+
+        ci = decompose(interval_score, -1.28, 1.28, y, 0.8)
+        @test sum(ci) ≈ interval_score(-1.28, 1.28, y, 0.8) rtol = 1.0e-14
+    end
+
+    # Integer inputs are scored as floating point, as interval_score does.
+    c = decompose(interval_score, UInt32(1), UInt32(3), UInt32(5), 0.8)
+    @test c.dispersion == 2.0
+    @test c.overprediction == 0.0
+    @test c.underprediction ≈ 20.0 rtol = 1.0e-14
+    @test wis([0.1, 0.5, 0.9], UInt8[4, 6, 8], UInt8(0)) ≈ wis([0.1, 0.5, 0.9], [4.0, 6.0, 8.0], 0.0) rtol = 1.0e-14
+    @test wis(UInt8[6], UInt8[8], UInt8(7), UInt8(0), [0.8]) ≈ wis([6.0], [8.0], 7.0, 0.0, [0.8]) rtol = 1.0e-14
+
+    # The return type follows from the argument types.
+    @inferred wis(levels, q, 0.3)
+    @inferred decompose(wis, levels, q, 0.3)
+    @inferred decompose(wis, [-1.28], [1.28], 0.0, 0.3, [0.8])
+    @inferred decompose(interval_score, -1.28, 1.28, 0.3, 0.8)
+end
+
+@testitem "wis and interval score components validate their input" tags = [:sample] begin
+    using ScoringRules
+
+    # Interval form: mismatched lengths, levels outside (0, 1), lower > upper.
+    @test_throws DimensionMismatch wis([1.0, 2.0], [3.0], 2.0, 2.5, [0.5, 0.8])
+    @test_throws DimensionMismatch wis([1.0], [3.0], 2.0, 2.5, [0.5, 0.8])
+    @test_throws ArgumentError wis([1.0], [3.0], 2.0, 2.5, [1.0])
+    @test_throws ArgumentError wis([1.0], [3.0], 2.0, 2.5, [0.0])
+    @test_throws ArgumentError wis([3.0], [1.0], 2.0, 2.5, [0.5])
+    @test_throws ArgumentError decompose(wis, [3.0], [1.0], 2.0, 2.5, [0.5])
+
+    # Quantile form.
+    @test_throws DimensionMismatch wis([0.1, 0.5, 0.9], [1.0, 2.0], 2.5)
+    @test_throws ArgumentError wis(Float64[], Float64[], 2.5)
+    @test_throws ArgumentError wis([0.0, 0.5, 1.0], [1.0, 2.0, 3.0], 2.5)
+    @test_throws ArgumentError wis([0.1, 0.5, 0.5, 0.9], [1.0, 2.0, 2.0, 3.0], 2.5)
+    # No median.
+    @test_throws "median level 0.5" wis([0.1, 0.9], [1.0, 3.0], 2.5)
+    # Unpaired levels, named in the message.
+    @test_throws "[0.2]" wis([0.1, 0.2, 0.5, 0.9], [1.0, 1.5, 2.0, 3.0], 2.5)
+    @test_throws "[0.25, 0.7]" wis([0.25, 0.5, 0.7], [1.0, 2.0, 3.0], 2.5)
+    # Two lower levels within the pairing tolerance of one upper level.
+    @test_throws "one-to-one" wis([0.1, 0.1 + 1.0e-12, 0.5, 0.9], [1.0, 1.0, 2.0, 3.0], 2.5)
+    # Every level has a partner within the tolerance, but sorted outermost to
+    # innermost the middle pair is 1.2e-10 away from summing to one.
+    near = [
+        0.15 - 1.2e-10, 0.85 + 1.2e-10, 0.15 + 0.6e-10, 0.85 + 0.6e-10,
+        0.15 + 1.2e-10, 0.85 - 1.2e-10, 0.5,
+    ]
+    @test_throws "one-to-one" wis(near, [1.0, 3.0, 1.0, 3.0, 1.0, 3.0, 2.0], 2.5)
+    # Quantiles that cross.
+    @test_throws ArgumentError wis([0.1, 0.5, 0.9], [3.0, 2.0, 1.0], 2.5)
+    @test_throws ArgumentError decompose(wis, [0.1, 0.5, 0.9], [3.0, 2.0, 1.0], 2.5)
+
+    @test_throws ArgumentError decompose(interval_score, 3.0, 1.0, 2.0, 0.8)
+    @test_throws ArgumentError decompose(interval_score, 1.0, 3.0, 2.0, 1.0)
+    @test_throws ArgumentError decompose(interval_score, 1.0, 3.0, 2.0, 0.0)
+
+    # A score without a split, or a split called with arguments its score does
+    # not take, is a missing method.
+    @test_throws MethodError decompose(crps, [1.0, 2.0, 3.0], 2.5)
+    @test_throws MethodError decompose(quantile_score, [0.1, 0.9], [1.0, 3.0], 2.5)
+    @test_throws MethodError decompose(wis, [0.1, 0.5, 0.9], [1.0, 2.0, 3.0])
+end
