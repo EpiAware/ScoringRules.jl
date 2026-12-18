@@ -21,4 +21,4 @@ permissions:
 
 jobs:
   cancel-on-close:
-    uses: EpiAware/.github/.github/workflows/cancel-on-close.yml@e8905b106587e73291727a242369a514dd0d11cb
+    uses: EpiAware/.github/.github/workflows/cancel-on-close.yml@091ec0ab8aeb04654efaca0814fbef720f0ce013
