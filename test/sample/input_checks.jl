@@ -100,6 +100,7 @@ end
     d = [0.1, 0.5, 0.9, 1.3]
     scores = (
         (dat, y) -> crps(dat, y),
+        (dat, y) -> crps(dat, y; method = :fair),
         (dat, y) -> crps(dat, y; method = :kde),
         (dat, y) -> logs(dat, y),
         (dat, y) -> dss(dat, y),

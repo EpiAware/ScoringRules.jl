@@ -375,3 +375,64 @@ end
         )
     end
 end
+
+@testitem "tw/ow CRPS do not depend on the ensemble's axes" tags = [:sample] begin
+    using ScoringRules
+    using OffsetArrays
+
+    # An ensemble with offset axes scores as the plain vector of the same
+    # values; the reference values are from R scoringRules 1.1.3 on that
+    # plain vector.
+    v = [3.0, 1.0, 2.0, 5.0, -0.5]
+    wv = [0.5, 1.0, 2.0, 0.3, 1.2]
+    y = 1.5
+    @test twcrps(v, y; a = 0, b = 2.5) ≈ 0.38 rtol = 1.0e-12
+    @test owcrps(v, y; a = 0, b = 4) ≈ 0.3888888888888888 rtol = 1.0e-12
+    for ax in (0:4, -3:1, 2:6)
+        o = OffsetArray(v, ax)
+        ow = OffsetArray(wv, ax)
+        @test twcrps(o, y; a = 0, b = 2.5) ≈ twcrps(v, y; a = 0, b = 2.5) rtol = 1.0e-12
+        @test owcrps(o, y; a = 0, b = 4) ≈ owcrps(v, y; a = 0, b = 4) rtol = 1.0e-12
+        @test twcrps(o, y; a = 0, b = 2.5, w = ow) ≈
+            twcrps(v, y; a = 0, b = 2.5, w = wv) rtol = 1.0e-12
+        @test owcrps(o, y; a = 0, b = 4, w = ow) ≈
+            owcrps(v, y; a = 0, b = 4, w = wv) rtol = 1.0e-12
+        @test_throws DimensionMismatch twcrps(v, y; w = ow)
+        @test_throws DimensionMismatch owcrps(v, y; w = ow)
+        @test_throws DimensionMismatch owcrps(o, y; w = wv)
+    end
+end
+
+@testitem "weighted CRPS does not wrap integer ensembles" tags = [:sample] begin
+    using ScoringRules
+
+    # Members and observation near the limits of each type, scored against
+    # the same values as Float64 (whose scores are checked against R above).
+    # A custom chaining function keeps the integer type, so the default
+    # clamping alone would not show the wrap.
+    for T in (UInt8, UInt32, UInt64, Int8, Int32)
+        dat = T[typemin(T) + 2, typemax(T) - 10, typemax(T) - 3, typemax(T) ÷ 2, 1, 0, 7]
+        y = typemax(T) - T(5)
+        datf, yf = Float64.(dat), Float64(y)
+        @testset "$T" begin
+            @test twcrps(dat, y; a = 2, b = 1.0e30) ≈ twcrps(datf, yf; a = 2, b = 1.0e30) rtol = 1.0e-12
+            @test twcrps(dat, y; chain_func = identity) ≈
+                twcrps(datf, yf; chain_func = identity) rtol = 1.0e-12
+            @test owcrps(dat, y; a = -1, b = 1.0e30) ≈ owcrps(datf, yf; a = -1, b = 1.0e30) rtol = 1.0e-12
+            @test owcrps(dat, y; weight_func = z -> 1.0, w = 1:length(dat)) ≈
+                owcrps(datf, yf; weight_func = z -> 1.0, w = 1:length(dat)) rtol = 1.0e-12
+        end
+    end
+end
+
+@testitem "twcrps scores offset member weights as plain ones" tags = [:sample] begin
+    using ScoringRules
+    using OffsetArrays: OffsetArray
+
+    # The multivariate scores reject offset member weights; the univariate
+    # twcrps shares their weight normalisation and must still accept them.
+    dat = [0.3, -1.2, 0.8, 0.1]
+    w = [1.0, 2.0, 0.5, 1.5]
+    od, ow = OffsetArray(dat, 0:3), OffsetArray(w, 0:3)
+    @test twcrps(od, 0.2; a = -1, b = 1, w = ow) ≈ twcrps(dat, 0.2; a = -1, b = 1, w = w)
+end

@@ -43,6 +43,18 @@ w = rand(m) .+ 0.1
 es(X, y; w = w)
 ```
 
+For unweighted ensembles with at least two exchangeable members (``m \ge 2``), pass `method = :fair` to compute the finite-ensemble unbiased energy score of Ferro (2014):
+
+```math
+\mathrm{ES}_{\mathrm{fair}} =
+  \frac{1}{m}\sum_{i=1}^{m} \|X_i - y\|
+  - \frac{1}{2 m (m - 1)}\sum_{i \neq j} \|X_i - X_j\|
+```
+
+```@example ref
+es(X, y; method = :fair)
+```
+
 ### Variogram score
 
 The variogram score of order ``p`` penalises differences in the variogram
@@ -281,3 +293,5 @@ rps(p, 1)
 - Gneiting, T. & Raftery, A. E. (2007). Strictly Proper Scoring Rules, Prediction, and Estimation. *JASA*, 102, 359–378.
 - Scheuerer, M. & Hamill, T. M. (2015). Variogram-based proper scoring rules for probabilistic forecasts of multivariate quantities. *Monthly Weather Review*, 143, 1321–1334.
 - Epstein, E. S. (1969). A scoring system for probability forecasts of ranked categories. *Journal of Applied Meteorology and Climatology*, 8, 985–987.
+- Ferro, C. A. T. (2014). Fair scores for ensemble forecasts. *Quarterly Journal of the Royal Meteorological Society*, 140, 1917–1923. [doi:10.1002/qj.2270](https://doi.org/10.1002/qj.2270)
+- Krüger, F., Lerch, S., Thorarinsdottir, T. L., & Gneiting, T. (2021). Predictive inference based on Markov chain Monte Carlo output. *International Statistical Review*, 89, 274–301. [doi:10.1111/insr.12405](https://doi.org/10.1111/insr.12405)

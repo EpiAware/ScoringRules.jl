@@ -44,12 +44,19 @@ crps(d_cens, 0.7)
 
 ## Ensemble / sample forecasts
 
-When a parametric form is not available, pass a vector of draws. The CRPS is computed via the empirical distribution function (EDF) approximation by default; a kernel density estimate is available via `method = :kde`. Its bandwidth `bw` defaults to Silverman's rule of thumb; passing `bw` to the EDF method warns that it is ignored, as R does.
+When a parametric form is not available, pass a vector of draws.
+The CRPS is computed via the empirical distribution function (EDF) approximation by default (`method = :edf`).
+An unbiased finite-ensemble variant is available via `method = :fair` (Ferro 2014; requires at least two unweighted draws), and a kernel density estimate is available via `method = :kde`.
+Its bandwidth `bw` defaults to Silverman's rule of thumb; passing `bw` to `:edf` or `:fair` warns that it is ignored, matching R's behaviour for `:edf`.
 
 ```@example modes
 draws = randn(1000)
 
 crps(draws, 0.5)
+```
+
+```@example modes
+crps(draws, 0.5; method = :fair)  # finite-ensemble unbiased CRPS (Ferro 2014)
 ```
 
 ```@example modes
@@ -147,6 +154,10 @@ X = randn(d, m)   # 3-dimensional, 200-member ensemble
 y = [0.1, -0.2, 0.5]
 
 es(X, y)    # energy score
+```
+
+```@example modes
+es(X, y; method = :fair)  # fair (unbiased) energy score
 ```
 
 ```@example modes
