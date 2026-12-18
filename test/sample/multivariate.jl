@@ -3,8 +3,8 @@
     atol = 1.0e-9
     rtol = 1.0e-7
 
-    # Load a d×m ensemble from a CSV where each row is a dimension and each
-    # column is a member (R stores the matrix row-major, d rows × m cols).
+    # Load a d×m sample from a CSV where each row is a dimension and each
+    # column is a draw (R stores the matrix row-major, d rows × m cols).
     function load_mv_ens(id::Int)
         c, nrows = References.load("ens_mv_$id")
         # Columns are m1, m2, ...; rows correspond to dimensions.
@@ -17,7 +17,7 @@
         return X
     end
 
-    ensembles = [load_mv_ens(i) for i in 1:2]
+    samples = [load_mv_ens(i) for i in 1:2]
 
     # Observations used in the R script.
     ys_mv = [
@@ -32,7 +32,7 @@
         for i in 1:n
             eid = Int(c["ens_id"][i])
             yid = Int(c["y_id"][i])
-            X = ensembles[eid]
+            X = samples[eid]
             y = ys_mv[yid]
             ref = c["es"][i]
             # es does not depend on p_vs; only check once per (ens, y) combo.
@@ -45,7 +45,7 @@
         for i in 1:n
             eid = Int(c["ens_id"][i])
             yid = Int(c["y_id"][i])
-            X = ensembles[eid]
+            X = samples[eid]
             y = ys_mv[yid]
             p = c["p_vs"][i]
             ref = c["vs"][i]
@@ -57,7 +57,7 @@
         for i in 1:n
             eid = Int(c["ens_id"][i])
             yid = Int(c["y_id"][i])
-            X = ensembles[eid]
+            X = samples[eid]
             y = ys_mv[yid]
             ref = c["mmds"][i]
             # mmds does not depend on p_vs; check once per (ens, y) combo.
@@ -67,7 +67,7 @@
     end
 end
 
-@testitem "member-weighted multivariate scores match R scoringRules" setup = [References] begin
+@testitem "sample-weighted multivariate scores match R scoringRules" setup = [References] begin
     using ScoringRules
     atol = 1.0e-9
     rtol = 1.0e-7
@@ -83,7 +83,7 @@ end
         return X
     end
 
-    ensembles = [load_mv_ens(i) for i in 1:2]
+    samples = [load_mv_ens(i) for i in 1:2]
 
     ys_mv = [
         [0.0, 0.0, 0.0],
@@ -91,7 +91,7 @@ end
         [-2.0, 2.0, -1.0],
     ]
 
-    # Deterministic member-weight vectors, mirroring generate_references.R.
+    # Deterministic sample-weight vectors, mirroring generate_references.R.
     function member_w(m::Int, w_id::Int)
         w_id == 1 && return fill(2.0, m)
         w_id == 2 && return collect(1.0:m)
@@ -104,9 +104,9 @@ end
 
     c, n = References.load("member_w_mv")
 
-    @testset "es / vs / mmds with member weights" begin
+    @testset "es / vs / mmds with sample weights" begin
         for i in 1:n
-            X = ensembles[Int(c["ens_id"][i])]
+            X = samples[Int(c["ens_id"][i])]
             y = ys_mv[Int(c["y_id"][i])]
             wv = member_w(size(X, 2), Int(c["w_id"][i]))
             p = c["p_vs"][i]
@@ -118,7 +118,7 @@ end
 
     @testset "vs with pairwise weight matrix" begin
         for i in 1:n
-            X = ensembles[Int(c["ens_id"][i])]
+            X = samples[Int(c["ens_id"][i])]
             y = ys_mv[Int(c["y_id"][i])]
             wv = member_w(size(X, 2), Int(c["w_id"][i]))
             p = c["p_vs"][i]
@@ -128,11 +128,11 @@ end
     end
 
     @testset "argument validation" begin
-        X = ensembles[1]
+        X = samples[1]
         y = ys_mv[1]
         m = size(X, 2)
         # The pairwise matrix now travels under w_vs; a matrix passed as the
-        # member-weight argument w is rejected.
+        # sample-weight argument w is rejected.
         @test_throws DimensionMismatch vs(X, y; w = ones(3, 3))
         @test_throws ArgumentError vs(X, y; w_vs = [1.0 2.0 3.0; 0.0 1.0 0.0; 0.0 0.0 1.0])
         @test_throws DimensionMismatch vs(X, y; w_vs = ones(2, 2))
@@ -168,7 +168,7 @@ end
             y = randn(rng, d)
             @test es(X, y; method = :fair) ≈ es_fair_bruteforce(X, y) atol = 1.0e-12 rtol = 1.0e-12
         end
-        # Tied columns and constant ensemble.
+        # Tied columns and constant sample.
         X_tied = [1.0 1.0 3.0; 2.0 2.0 0.0]
         y2 = [0.5, 1.0]
         @test es(X_tied, y2; method = :fair) ≈ es_fair_bruteforce(X_tied, y2) atol = 1.0e-12
@@ -211,7 +211,7 @@ end
             es([1.0 2.0 4.0; 3.0 1.0 5.0], [2.0, 2.0]; method = :fair) atol = 1.0e-12
     end
 
-    @testset "unbiasedness for small ensembles" begin
+    @testset "unbiasedness for small samples" begin
         rng = MersenneTwister(20260407)
         dist = Normal(1.5, 2.0)
         y = 2.0

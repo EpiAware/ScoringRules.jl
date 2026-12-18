@@ -30,7 +30,7 @@
     end
 
     # crps_sample, logs_sample, dss_sample, clogs_sample, twcrps_sample,
-    # owcrps_sample, qs_sample and ints_sample stop on an empty ensemble.
+    # owcrps_sample, qs_sample and ints_sample stop on an empty sample.
     empty = Float64[]
     @test_throws ArgumentError crps(empty, 1.0)
     @test_throws ArgumentError crps(empty, 1.0; method = :kde)
@@ -51,7 +51,7 @@
     @test_throws ArgumentError clogs(d, 0.3; bw = -0.5)
     @test crps(d, 0.3; method = :kde, bw = 0) ≈ 0.1555556 rtol = 1.0e-6  # R: crps_sample(0.3, d, "kde", bw = 0)
 
-    # At bw = 0 the log scores see point masses at the members.
+    # At bw = 0 the log scores see point masses at the draws.
     # R: logs_sample(y, c(0, 1, 1, 3), bw = 0).
     d0 = [0.0, 1.0, 1.0, 3.0]
     @test logs(d0, 1.0; bw = 0) == -Inf
@@ -68,7 +68,7 @@
         @test clogs(d0, 5.0; bw = 0, cens) == Inf
     end
     # R gives NaN with y outside the window, and for the censored score in a
-    # window holding no member.
+    # window holding no draw.
     for cens in (true, false)
         @test isnan(clogs(d0, 5.0; a = 0.2, b = 2.0, bw = 0, cens))
         @test isnan(clogs(d0, 1.0; a = 0.0, b = 1.0, bw = 0, cens))

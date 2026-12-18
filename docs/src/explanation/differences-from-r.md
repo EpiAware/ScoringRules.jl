@@ -45,28 +45,28 @@ ScoringRules.jl keeps the Gauss series only where it is within ``5 \times 10^{-1
 
 For ``|\xi| \le 0.1`` ScoringRules.jl takes both moments from the Maclaurin series ``\log\Gamma(1-\xi) = \gamma_E\xi + \sum_{k \ge 2} \zeta(k)\xi^k/k``, dividing out the leading ``\xi`` (mean) or ``\xi^2`` (variance) term by term so nothing cancels. The moments are then accurate to a few units in the last place across that range, the Gumbel limit comes out at ``\xi = 0`` without a special case, and derivatives in ``\xi`` stay finite and correct there. For ``|\xi| > 0.1`` the closed forms lose at most two digits and are used directly, so the two packages agree.
 
-## Ensemble DSS: population vs sample variance
+## DSS of a sample: population vs sample variance
 
-`dss(dat, y)` for an ensemble `dat` uses the **population** variance
+`dss(dat, y)` for a sample `dat` uses the **population** variance
 ``\hat{\sigma}^2 = \frac{1}{n}\sum_i(x_i - \bar{x})^2``, computed as
 `mean(dat.^2) - mean(dat).^2`. This matches R's `dss_sample` / `dss_edf`,
 which also uses the biased (population) estimator. Julia's `var` function uses
 the ``n-1`` denominator, so passing `var(dat)` directly would not match R.
 The implementation avoids `Statistics.var` deliberately.
 
-## Ensemble member weights
+## Sample weights
 
-The sample `crps` (`method = :edf`) and `dss` accept member weights `w`,
+The sample `crps` (`method = :edf`) and `dss` accept sample weights `w`,
 matching R's `crps_sample` and `dss_sample`.
-Member weights are not supported for `method = :fair` and throw an `ArgumentError`.
+Sample weights are not supported for `method = :fair` and throw an `ArgumentError`.
 
-Across all sample scores, member weights must be finite, non-negative and sum
+Across all sample scores, sample weights must be finite, non-negative and sum
 to a positive value, otherwise an error is thrown. R also errors on missing,
 infinite and negative weights but returns `NaN` for an all-zero weight vector.
 
-## Fair ensemble scores
+## Fair sample scores
 
-Both sample `crps` and `es` accept `method = :fair` to compute the finite-ensemble unbiased estimators of Ferro (2014) and Krüger et al. (2021) for unweighted ensembles with at least two members (`m >= 2`).
+Both sample `crps` and `es` accept `method = :fair` to compute the finite-sample unbiased estimators of Ferro (2014) and Krüger et al. (2021) for unweighted samples with at least two draws (`m >= 2`).
 R's `scoringRules` v1.1.3 provides only the empirical (`:edf`) and kernel density (`:kde`) estimators, so `method = :fair` is an extension in ScoringRules.jl.
 
 ## Weighted interval score

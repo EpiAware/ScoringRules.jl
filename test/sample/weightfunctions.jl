@@ -35,7 +35,7 @@
 
     @testset "multivariate" begin
         Xc, m = References.load("weight_func_mv_dat")
-        # The CSV holds one member per row, so the d × m matrix is its transpose.
+        # The CSV holds one draw per row, so the d × m matrix is its transpose.
         X = permutedims(reduce(hcat, [Xc["V$k"] for k in 1:4]))
         yc, _ = References.load("weight_func_mv_obs")
         yv = yc["y"]

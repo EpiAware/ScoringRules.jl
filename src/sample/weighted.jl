@@ -1,4 +1,4 @@
-# Weighted ensemble scoring rules: threshold-weighted and outcome-weighted
+# Weighted sample scoring rules: threshold-weighted and outcome-weighted
 # versions of CRPS, energy score, variogram score, and MMD score.
 #
 # Ported from R scoringRules v1.1.3 (scores_sample_univ_weighted.R and
@@ -42,11 +42,11 @@ export twcrps, owcrps, twes, owes, twvs, owvs, twmmds, owmmds
 """
     twcrps(dat, y; a=-Inf, b=Inf, chain_func=nothing, w=nothing)
 
-Threshold-weighted CRPS of the ensemble `dat` (a vector of m simulation draws)
+Threshold-weighted CRPS of the sample `dat` (a vector of m simulation draws)
 at observation `y`, emphasising outcomes in the interval (a, b).
 
 The chaining function `v(z) = clamp(z, a, b)` is applied to both `y` and
-every ensemble member; the standard EDF-based CRPS of the transformed forecast
+every draw; the standard EDF-based CRPS of the transformed forecast
 is returned.  Alternatively, supply a custom vectorised `chain_func` (takes a
 `Real`, returns a `Real`); supplying `chain_func` ignores `a` and `b`.
 
@@ -54,7 +54,7 @@ Lower is better.
 
 # Arguments
 
-  - `dat`: ensemble of simulation draws.
+  - `dat`: sample of simulation draws.
   - `y`: scalar observation.
 
 # Keyword Arguments
@@ -62,7 +62,7 @@ Lower is better.
   - `a`: lower threshold (default `-Inf`).
   - `b`: upper threshold (default `Inf`).
   - `chain_func`: custom chaining function; overrides `a` and `b` when supplied.
-  - `w`: optional non-negative member weights (length `m`); normalised to sum
+  - `w`: optional non-negative sample weights (length `m`); normalised to sum
     to one internally.
 
 # Provenance
@@ -97,15 +97,15 @@ function twcrps(
     end
     v_y = v(y)
     v_dat = v.(dat)
-    # R checks the chained values, so an infinite member the default chaining
+    # R checks the chained values, so an infinite draw the default chaining
     # clamps into (a, b) is scored, and NaN is not.
     _check_finite_sample(v_dat, v_y)
     if w === nothing
         return _crps_edf_unweighted(v_y, v_dat)
     end
-    # Member weights are attached to the transformed members, matching R's
+    # Sample weights are attached to the transformed draws, matching R's
     # `crps_sample(v_y, v_dat, w = w)`.
-    return _crps_edf_weighted(v_y, v_dat, _member_weights(length(dat), w))
+    return _crps_edf_weighted(v_y, v_dat, _sample_weights(length(dat), w))
 end
 
 # ---------------------------------------------------------------------------
@@ -115,23 +115,23 @@ end
 """
     owcrps(dat, y; a=-Inf, b=Inf, weight_func=nothing, w=nothing)
 
-Outcome-weighted CRPS of the ensemble `dat` at observation `y`, emphasising
+Outcome-weighted CRPS of the sample `dat` at observation `y`, emphasising
 outcomes in the interval (a, b).
 
-Each ensemble member xᵢ receives weight w(xᵢ) = 1{a < xᵢ < b}; the
+Each draw xᵢ receives weight w(xᵢ) = 1{a < xᵢ < b}; the
 observation gets weight w(y) = 1{a < y < b}.  The weighted EDF-CRPS
-(normalised by the sum of member weights) is then multiplied by w(y).
-Optional member weights `w` multiply the outcome weights, as in R.
+(normalised by the sum of sample weights) is then multiplied by w(y).
+Optional sample weights `w` multiply the outcome weights, as in R.
 
 Alternatively, supply a custom vectorised `weight_func` (takes a `Real`,
 returns a non-negative `Real`); supplying `weight_func` ignores `a` and `b`.
 
-Returns `NaN` when all combined weights are zero (no member in the region).
+Returns `NaN` when all combined weights are zero (no draw in the region).
 Lower is better.
 
 # Arguments
 
-  - `dat`: ensemble of simulation draws.
+  - `dat`: sample of simulation draws.
   - `y`: scalar observation.
 
 # Keyword Arguments
@@ -139,7 +139,7 @@ Lower is better.
   - `a`: lower threshold (default `-Inf`).
   - `b`: upper threshold (default `Inf`).
   - `weight_func`: custom weight function; overrides `a` and `b` when supplied.
-  - `w`: optional non-negative member weights (length `m`); multiplied with the
+  - `w`: optional non-negative sample weights (length `m`); multiplied with the
     outcome weights.
 
 # Provenance
@@ -174,24 +174,24 @@ function owcrps(
         w_func = weight_func
     end
     w_y = w_func(y)
-    # Combined member × outcome weights, kept un-normalised: _crps_edf_weighted
+    # Combined sample × outcome weights, kept un-normalised: _crps_edf_weighted
     # normalises internally, and leaving them un-normalised lets an all-zero
     # combination reach the NaN return below rather than becoming a NaN vector
-    # (normalising an all-zero member-weight vector divides by zero).
+    # (normalising an all-zero sample-weight vector divides by zero).
     if w === nothing
-        # A scalar, so the combined weights below keep the ensemble's axes.
+        # A scalar, so the combined weights below keep the sample's axes.
         w_mem = 1.0
     else
         length(w) == length(dat) || throw(
             DimensionMismatch(
-                "length of w ($(length(w))) must equal the number of ensemble members ($(length(dat)))"
+                "length of w ($(length(w))) must equal the number of draws ($(length(dat)))"
             )
         )
-        any(<(0), w) && throw(ArgumentError("member weights w must be non-negative"))
+        any(<(0), w) && throw(ArgumentError("sample weights w must be non-negative"))
         w_mem = w
     end
     w_dat = w_mem .* w_func.(dat)
-    # No member has positive weight (empty region or all-zero member weights):
+    # No draw has positive weight (empty region or all-zero sample weights):
     # the conditional forecast distribution is undefined, so return NaN, matching
     # R's owcrps_sample and the multivariate ow* scores.
     all(iszero, w_dat) && return NaN
@@ -227,7 +227,7 @@ function _broadcast_bound(v, d::Int, name::String)
 end
 
 # Combined normalised weights for the outcome-weighted multivariate scores:
-# member weights times per-column outcome weights wf(Xᵢ), rescaled to sum to
+# sample weights times per-column outcome weights wf(Xᵢ), rescaled to sum to
 # one. Returns `nothing` when every combined weight is zero (the caller then
 # returns NaN, as R does).
 function _ow_weights(X::AbstractMatrix, wf, w)
@@ -244,14 +244,14 @@ end
 """
     twes(X, y; a=-Inf, b=Inf, chain_func=nothing, w=nothing)
 
-Threshold-weighted energy score of the ensemble `X` (a `d × m` matrix, each
-column one member) at the `d`-dimensional observation `y`.
+Threshold-weighted energy score of the sample `X` (a `d × m` matrix, each
+column one draw) at the `d`-dimensional observation `y`.
 
 The chaining function `v(z) = clamp.(z, a, b)` (element-wise) is applied to
 `y` and every column of `X`; the standard energy score of the transformed
 forecast is returned.  `a` and `b` may be scalars (broadcast to all dimensions)
 or length-`d` vectors.  A custom `chain_func` (takes a length-`d` vector,
-returns a length-`d` vector) overrides `a` and `b`.  Optional member weights
+returns a length-`d` vector) overrides `a` and `b`.  Optional sample weights
 `w` (length `m`) are normalised to sum to one internally.
 
 Lower is better.
@@ -302,13 +302,13 @@ end
 """
     owes(X, y; a=-Inf, b=Inf, weight_func=nothing, w=nothing)
 
-Outcome-weighted energy score of the ensemble `X` (a `d × m` matrix) at the
+Outcome-weighted energy score of the sample `X` (a `d × m` matrix) at the
 `d`-dimensional observation `y`.
 
 Each column Xᵢ of `X` receives weight w(Xᵢ) where the default weight function
 is w(z) = 1{∀k: a[k] < z[k] < b[k]}.  The observation weight is w(y).  The
 energy score is computed with the normalised column weights and then multiplied
-by w(y).  Optional member weights `w` (length `m`) multiply the outcome
+by w(y).  Optional sample weights `w` (length `m`) multiply the outcome
 weights, as in R.
 
 Returns `NaN` when all combined weights are zero.  A custom `weight_func`
@@ -361,12 +361,12 @@ end
 """
     twvs(X, y; p=0.5, a=-Inf, b=Inf, chain_func=nothing, w=nothing, w_vs=nothing)
 
-Threshold-weighted variogram score of order `p` of the ensemble `X` (a
+Threshold-weighted variogram score of order `p` of the sample `X` (a
 `d × m` matrix) at the `d`-dimensional observation `y`.
 
 The chaining function is applied to `y` and each column of `X`; the standard
 variogram score is then evaluated on the transformed forecast.  Optional
-member weights `w` (length `m`) are normalised to sum to one internally, and
+sample weights `w` (length `m`) are normalised to sum to one internally, and
 `w_vs` is an optional `d × d` non-negative symmetric pairwise weight matrix
 (see `vs`).  R's `twvs_sample` silently ignores `w_vs` when `w` is given; here
 both are honoured together.  See `twes` for the conventions on `a`, `b`, and
@@ -419,11 +419,11 @@ end
 """
     owvs(X, y; p=0.5, a=-Inf, b=Inf, weight_func=nothing, w=nothing, w_vs=nothing)
 
-Outcome-weighted variogram score of order `p` of the ensemble `X` (a `d × m`
+Outcome-weighted variogram score of order `p` of the sample `X` (a `d × m`
 matrix) at the `d`-dimensional observation `y`.
 
 The variogram score is computed using the normalised per-column weights w(Xᵢ),
-then multiplied by w(y).  Optional member weights `w` (length `m`) multiply
+then multiplied by w(y).  Optional sample weights `w` (length `m`) multiply
 the outcome weights, as in R, and `w_vs` is an optional `d × d` non-negative
 symmetric pairwise weight matrix (see `vs`).  R's `owvs_sample` accepts `w_vs`
 but the outcome weights make it unreachable there; here it weights the
@@ -481,11 +481,11 @@ end
 """
     twmmds(X, y; a=-Inf, b=Inf, chain_func=nothing, w=nothing)
 
-Threshold-weighted MMD score (Gaussian kernel, σ = 1) of the ensemble `X` (a
+Threshold-weighted MMD score (Gaussian kernel, σ = 1) of the sample `X` (a
 `d × m` matrix) at the `d`-dimensional observation `y`.
 
 The chaining function is applied to `y` and each column of `X`; the standard
-MMD score is evaluated on the transformed forecast.  Optional member weights
+MMD score is evaluated on the transformed forecast.  Optional sample weights
 `w` (length `m`) are normalised to sum to one internally.  See `twes` for
 conventions on `a`, `b`, and `chain_func`.  Lower is better.
 
@@ -535,11 +535,11 @@ end
 """
     owmmds(X, y; a=-Inf, b=Inf, weight_func=nothing, w=nothing)
 
-Outcome-weighted MMD score (Gaussian kernel, σ = 1) of the ensemble `X` (a
+Outcome-weighted MMD score (Gaussian kernel, σ = 1) of the sample `X` (a
 `d × m` matrix) at the `d`-dimensional observation `y`.
 
 The MMD score is computed using the normalised per-column weights w(Xᵢ), then
-multiplied by w(y).  Optional member weights `w` (length `m`) multiply the
+multiplied by w(y).  Optional sample weights `w` (length `m`) multiply the
 outcome weights, as in R.  Returns `NaN` when all combined weights are zero.
 See `owes` for conventions on `a`, `b`, and `weight_func`.  Lower is better.
 

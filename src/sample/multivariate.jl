@@ -1,10 +1,10 @@
-# Multivariate ensemble scoring rules: energy score, variogram score, and
+# Multivariate sample scoring rules: energy score, variogram score, and
 # maximum-mean-discrepancy score. Ported from R scoringRules v1.1.3
 # (scores_sample_multiv.R; Jordan, Krüger, Lerch, Allen) with the inner kernels
 # translated from the C++ source (procs_es.cpp).
 #
-# Convention: a d-dimensional ensemble of m members is represented as a d × m
-# matrix X, where each COLUMN is one ensemble member — matching R's `dat` layout
+# Convention: a d-dimensional sample of m draws is represented as a d × m
+# matrix X, where each COLUMN is one draw — matching R's `dat` layout
 # in `es_sample(y, dat)` where `dim(dat) == c(d, m)`.
 
 export es, vs, mmds
@@ -24,7 +24,7 @@ function _check_multiv(X::AbstractMatrix, y::AbstractVector)
     size(X, 1) == d || throw(
         DimensionMismatch("rows of X ($(size(X, 1))) must equal length of y ($d)")
     )
-    # The score loops index `X`, `y`, the member weights and `w_vs` over
+    # The score loops index `X`, `y`, the sample weights and `w_vs` over
     # one-based ranges under `@inbounds`, so an offset axis on any of them
     # reads past the end of the array instead of throwing. `w` and `w_vs` do
     # not reach here and are checked where they are validated.
@@ -40,23 +40,23 @@ end
 _one_based(A) = all(ax -> ax == 1:length(ax), axes(A))
 
 """
-    _member_weights(m, w)
+    _sample_weights(m, w)
 
-Return a normalised member-weight vector of length `m`. If `w` is `nothing`,
+Return a normalised sample-weight vector of length `m`. If `w` is `nothing`,
 uniform weights `1/m` are used. Otherwise `w` is validated (length `m`,
 non-negative) and rescaled so that its entries sum to one (analogous to
 `w.helper.multiv` in R).
 """
-function _member_weights(m::Integer, w)
+function _sample_weights(m::Integer, w)
     if w === nothing
         return fill(1.0 / m, m)
     end
     length(w) == m || throw(
         DimensionMismatch(
-            "length of w ($(length(w))) must equal the number of ensemble members ($m)"
+            "length of w ($(length(w))) must equal the number of draws ($m)"
         )
     )
-    any(<(0), w) && throw(ArgumentError("member weights w must be non-negative"))
+    any(<(0), w) && throw(ArgumentError("sample weights w must be non-negative"))
     sw = sum(w)
     return w ./ sw
 end
@@ -64,17 +64,17 @@ end
 """
     _w_helper(X, w)
 
-Normalised member weights for the columns of the `d × m` ensemble matrix `X`
-(see [`_member_weights`](@ref)).
+Normalised sample weights for the columns of the `d × m` sample matrix `X`
+(see [`_sample_weights`](@ref)).
 """
 function _w_helper(X::AbstractMatrix, w)
     # `w ./ sum(w)` keeps the axes of `w`, and the multivariate score loops
-    # index it over `1:m`. The univariate `twcrps` shares `_member_weights` and
+    # index it over `1:m`. The univariate `twcrps` shares `_sample_weights` and
     # loops with `eachindex`, so offset weights stay valid there.
     w === nothing || _one_based(w) || throw(
-        ArgumentError("member weights w must have one-based axes, got $(axes(w))")
+        ArgumentError("sample weights w must have one-based axes, got $(axes(w))")
     )
-    return _member_weights(size(X, 2), w)
+    return _sample_weights(size(X, 2), w)
 end
 
 """
@@ -129,8 +129,8 @@ end
 """
     es(X, y; method=:edf, w=nothing)
 
-Energy score of the ensemble forecast `X` (a `d × m` matrix, each column one
-member) at the `d`-dimensional observation `y`.
+Energy score of the sample forecast `X` (a `d × m` matrix, each column one
+draw) at the `d`-dimensional observation `y`.
 
 Two methods are available via `method`:
 
@@ -140,10 +140,10 @@ Two methods are available via `method`:
     \\mathrm{ES} = \\sum_i w_i \\|X_i - y\\| - \\tfrac{1}{2} \\sum_{i,j} w_i w_j \\|X_i - X_j\\|
     ```
 
-    Optional per-member weights `w` (length `m`) are normalised to sum to one
+    Optional sample weights `w` (length `m`) are normalised to sum to one
     internally; if `w` is `nothing`, uniform weights `1 / m` are used.
 
-  - `:fair` — fair (finite-ensemble unbiased) energy score of Ferro (2014):
+  - `:fair` — fair (finite-sample unbiased) energy score of Ferro (2014):
 
     ```math
     \\mathrm{ES}_{\\mathrm{fair}} =
@@ -151,7 +151,7 @@ Two methods are available via `method`:
       - \\frac{1}{2 m (m - 1)} \\sum_{i \\neq j} \\|X_i - X_j\\|
     ```
 
-    Requires at least two exchangeable ensemble members (`m >= 2`) and
+    Requires at least two exchangeable draws (`m >= 2`) and
     unweighted draws (`w = nothing`).
 
 Lower is better.
@@ -189,11 +189,11 @@ function es(
         return _esC_xy(y, X, wv) - 0.5 * _esC_xx(X, wv)
     elseif method === :fair
         w === nothing || throw(
-            ArgumentError("member weights `w` are not supported for method = :fair")
+            ArgumentError("sample weights `w` are not supported for method = :fair")
         )
         m = size(X, 2)
         m >= 2 || throw(
-            ArgumentError("method = :fair requires at least 2 ensemble members, got $m")
+            ArgumentError("method = :fair requires at least 2 draws, got $m")
         )
         wv = _w_helper(X, nothing)
         return _esC_xy(y, X, wv) - (m / (2 * (m - 1))) * _esC_xx(X, wv)
@@ -256,7 +256,7 @@ function _vskernel(x1::AbstractVector, x2::AbstractVector, w_vs::AbstractMatrix,
     return out
 end
 
-# Member-weight path (w per column, default w_vs = ones)
+# Sample-weight path (w per column, default w_vs = ones)
 function _vsC_w(
         y::AbstractVector, X::AbstractMatrix, w_vs::AbstractMatrix,
         w::AbstractVector, p::Real
@@ -278,7 +278,7 @@ end
 """
     vs(X, y; p=0.5, w=nothing, w_vs=nothing)
 
-Variogram score of order `p` of the ensemble forecast `X` (a `d × m` matrix)
+Variogram score of order `p` of the sample forecast `X` (a `d × m` matrix)
 at the `d`-dimensional observation `y`:
 
 ```math
@@ -286,10 +286,10 @@ at the `d`-dimensional observation `y`:
   \\bigl(|y_k - y_l|^p - \\overline{|X_{k,\\cdot} - X_{l,\\cdot}|^p}\\bigr)^2
 ```
 
-`w` is an optional per-member weight vector (length `m`, as in `es`); it is
+`w` is an optional sample weight vector (length `m`, as in `es`); it is
 normalised to sum to one internally. `w_vs` is an optional `d × d` non-negative
 symmetric pairwise weight matrix (R's `w_vs`; defaults to all ones). When `w`
-is supplied the score uses the weighted-ensemble form of the variogram kernel.
+is supplied the score uses the weighted-sample form of the variogram kernel.
 R's `vs_sample` silently ignores `w_vs` when `w` is given; here both are
 honoured together. Lower is better.
 
@@ -358,7 +358,7 @@ end
 """
     mmds(X, y; w=nothing)
 
-Maximum-mean-discrepancy score (Gaussian kernel with σ = 1) of the ensemble
+Maximum-mean-discrepancy score (Gaussian kernel with σ = 1) of the sample
 forecast `X` (a `d × m` matrix) at the `d`-dimensional observation `y`:
 
 ```math
@@ -366,7 +366,7 @@ forecast `X` (a `d × m` matrix) at the `d`-dimensional observation `y`:
 \\quad k(x,z) = \\exp(-\\tfrac{1}{2}\\|x-z\\|^2)
 ```
 
-Optional per-member weights `w` (length `m`); they are normalised to sum to one
+Optional sample weights `w` (length `m`); they are normalised to sum to one
 internally. If `w` is `nothing`, uniform weights are used. Lower is better.
 
 # Provenance

@@ -1,4 +1,4 @@
-# Quantile score and interval score for ensemble and quantile forecasts.
+# Quantile score and interval score for sample and quantile forecasts.
 # Ported from R scoringRules `scores_quantiles.R`
 # (Jordan, Krüger, Lerch, Allen). GPL-2.0-or-later.
 #
@@ -27,7 +27,7 @@ export quantile_score, interval_score, wis, decompose
 Sample `p`-quantile of `x` using the Hyndman & Fan (1996) definition `qtype`
 (1–9), matching R's `quantile(x, p, type = qtype)`. `Statistics.quantile`
 only implements type 7, so this helper is needed to honour the `type`
-keyword of the ensemble-based scores.
+keyword of the sample-based scores.
 """
 function _quantile_hf(x::AbstractVector, p::Real, qtype::Int)
     1 <= qtype <= 9 ||
@@ -195,18 +195,18 @@ function quantile_score(
 end
 
 # ---------------------------------------------------------------------------
-# Public API — ensemble (sample) entry points
+# Public API — sample entry points
 # ---------------------------------------------------------------------------
 
 """
     quantile_score(dat, y; alpha, type=7)
 
 Quantile score for a single quantile level `alpha`, where the quantile is
-estimated from an ensemble `dat`.  Mirrors `qs_sample` in
+estimated from a sample `dat`.  Mirrors `qs_sample` in
 `scores_quantiles.R`.
 
 # Arguments
-- `dat`  — `AbstractVector` of ensemble draws.
+- `dat`  — `AbstractVector` of sample draws.
 - `y`    — scalar observation.
 - `alpha` — quantile level α ∈ (0, 1).
 - `type`  — quantile interpolation type (1–9), passed to `quantile`;
@@ -288,13 +288,13 @@ end
 """
     interval_score(dat, y; level, type=7)
 
-Interval score estimated from an ensemble `dat`, at nominal coverage `level`.
+Interval score estimated from a sample `dat`, at nominal coverage `level`.
 The α₁ and α₂ quantiles are computed from `dat` with interpolation type `type`
 (default 7, matching R), then `interval_score(lower, upper, y, level)` is
 called.  Mirrors `ints_sample` in `scores_quantiles.R`.
 
 # Arguments
-- `dat`   — `AbstractVector` of ensemble draws.
+- `dat`   — `AbstractVector` of sample draws.
 - `y`     — scalar observation.
 - `level` — nominal coverage, `0 < level < 1`.
 - `type`  — quantile interpolation type (1–9); default 7.

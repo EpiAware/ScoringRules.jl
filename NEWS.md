@@ -6,6 +6,7 @@
 - `dss(::GeneralizedExtremeValue, y)` takes the mean and variance from a series near the Gumbel limit, so the score stays accurate for small nonzero shapes: at shape `1e-8` it used to be 1.033 where the Gumbel value is 0.815.
 - `crps(dat, y; bw)` warns that `bw` is ignored when the method is `:edf`, as R's `crps_sample` does.
 - The Poisson `crps` no longer throws an `AmosException` beyond `λ ≈ 5e8` and is accurate for large means.
+- The documentation, docstrings and comments call a sample forecast a sample of draws, with sample weights, instead of an ensemble of members. Function names and signatures are unchanged; the error messages for invalid sample weights and an empty sample now say "sample" and "draws".
 
 ## 1.0.0
 
@@ -29,22 +30,22 @@ Lerch and Allen). See the README for attribution and provenance.
   `crps` for normal, logistic and (location–scale) Student-t bases and for the
   point-mass exponential, uniform and generalised Pareto forms. As in R, `logs`
   and `dss` do not take the wrapper.
-- Sample/ensemble forecasts: `crps` (empirical and kernel-density), `logs`,
+- Sample forecasts: `crps` (empirical and kernel-density), `logs`,
   `dss` on vectors; the energy score `es`, variogram score `vs` and
-  maximum-mean-discrepancy score `mmds` on multivariate ensembles. The sample
-  `crps` (`method = :edf`) and `dss` take optional member weights `w`, matching
+  maximum-mean-discrepancy score `mmds` on multivariate samples. The sample
+  `crps` (`method = :edf`) and `dss` take optional sample weights `w`, matching
   R's `crps_sample` and `dss_sample`. All three multivariate
-  scores also take optional member weights `w`, matching R. The pairwise `d × d`
+  scores also take optional sample weights `w`, matching R. The pairwise `d × d`
   weight matrix of `vs` is named `w_vs` (as in R); it was briefly exposed as `w`,
   so any early code passing a matrix via `w` must switch to `w_vs`. Unlike R's
-  `vs_sample`, which ignores `w_vs` when member weights are given, `vs` honours
+  `vs_sample`, which ignores `w_vs` when sample weights are given, `vs` honours
   both together.
 - Threshold- and outcome-weighted scores (`twcrps`, `owcrps`, `twes`, `owes`,
-  `twvs`, `owvs`, `twmmds`, `owmmds`), all with optional member weights `w`:
-  the tw\* scores weight the chained ensemble, and in the ow\* scores the
-  outcome weights multiply the member weights, as in R. `twvs` and `owvs` also
+  `twvs`, `owvs`, `twmmds`, `owmmds`), all with optional sample weights `w`:
+  the tw\* scores weight the chained sample, and in the ow\* scores the
+  outcome weights multiply the sample weights, as in R. `twvs` and `owvs` also
   take the pairwise `d × d` weight matrix `w_vs`; unlike R, which drops `w_vs`
-  whenever member or outcome weights are active, both scores honour it
+  whenever sample or outcome weights are active, both scores honour it
   alongside `w`.
 - Censored and conditional likelihood scores (`clogs`) of Diks et al. (2011).
 - Quantile and interval scores (`quantile_score`, `interval_score`), the ranked
@@ -59,7 +60,7 @@ Lerch and Allen). See the README for attribution and provenance.
 - `dss` returns `NaN` whenever the forecast variance is not finite and
   positive (for example t with `df ≤ 2`, GEV/GPD with `shape ≥ 1/2`,
   log-Laplace with `σ ≥ 1/2`, log-logistic with `β ≤ 2`), matching R.
-- `owcrps` returns `NaN` when no ensemble member has positive weight, matching
+- `owcrps` returns `NaN` when no draw has positive weight, matching
   R and the multivariate outcome-weighted scores.
 - The sample quantile helper behind `quantile_score(dat, y; ...)` and
   `interval_score(dat, y; ...)` mirrors the index fuzz of R's

@@ -16,7 +16,7 @@ broadcast-friendly. The three univariate entry points
   * [`dss`](@ref)  — Dawid–Sebastiani score
 
 dispatch on `Distributions.jl` types for parametric forecasts and on
-`AbstractVector`s for simulated (ensemble) forecasts. Multivariate ensemble
+`AbstractVector`s for simulated forecasts. Multivariate sample
 forecasts are scored with [`es`](@ref) (energy score), [`vs`](@ref) (variogram
 score) and [`mmds`](@ref) (maximum-mean-discrepancy score).
 
@@ -49,15 +49,15 @@ using LinearAlgebra: norm, eigen, SymTridiagonal
 using Random: AbstractRNG
 using DocStringExtensions: TYPEDSIGNATURES, TYPEDEF, TYPEDFIELDS, DOCSTRING, @template
 
-# Generic scoring-rule interface (parametric + ensemble via dispatch)
+# Generic scoring-rule interface (parametric + sample via dispatch)
 export crps, logs, dss, dss_moments, ess_moments
-# Multivariate ensemble scores
+# Multivariate sample scores
 export es, vs, mmds
-# Weighted (threshold- and outcome-weighted) ensemble scores
+# Weighted (threshold- and outcome-weighted) sample scores
 export twcrps, owcrps, twes, owes, twvs, owvs, twmmds, owmmds
 # Smooth weight and chaining functions for the weighted scores
 export weight_function, chaining_function
-# Censored and conditional likelihood scores for ensembles
+# Censored and conditional likelihood scores for samples
 export clogs
 # Quantile / interval scores and the ranked probability score
 export quantile_score, interval_score, rps
@@ -95,7 +95,7 @@ include("crps/loglaplace.jl")
 include("crps/twopiece.jl")
 include("crps/boundarymass.jl")
 
-# Simulated / ensemble forecasts and sample-based scores
+# Simulated / sample forecasts and sample-based scores
 include("sample/univariate.jl")
 include("sample/multivariate.jl")
 include("sample/weighted.jl")

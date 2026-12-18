@@ -2,7 +2,7 @@
 
 ScoringRules.jl evaluates probabilistic forecasts using proper scoring rules.
 This page walks through the most common workflow — scoring a parametric or
-ensemble forecast against an observation — and points to the deeper guides.
+sample forecast against an observation — and points to the deeper guides.
 
 ## Installation
 
@@ -34,7 +34,7 @@ dss(d, y)    # Dawid–Sebastiani score
 All three functions follow the **lower-is-better** (negative-orientation)
 convention throughout: a smaller score indicates a better forecast.
 
-## Ensemble forecasts
+## Sample forecasts
 
 When a distributional forecast is not available but simulation draws are, pass
 the sample vector directly:
@@ -78,7 +78,7 @@ crps(NegativeBinomial(5, 0.4), 3)
 
 ## Learning more
 
-- [Forecast input modes](@ref input-modes) — parametric, ensemble, moment-based, and quantile inputs.
+- [Forecast input modes](@ref input-modes) — parametric, sample, moment-based, and quantile inputs.
 - [Scoring rules reference](@ref scoring-rules-reference) — multivariate, weighted, quantile, and ordinal scores.
 - [Supported distributions](@ref supported-distributions) — every family with a closed-form CRPS.
 - [Differences from R](@ref differences-from-r) — known divergences from the R `scoringRules` package.

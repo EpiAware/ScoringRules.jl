@@ -42,11 +42,11 @@ d_cens = Distributions.censored(Normal(0.0, 1.0); lower=0.0)
 crps(d_cens, 0.7)
 ```
 
-## Ensemble / sample forecasts
+## Sample forecasts
 
 When a parametric form is not available, pass a vector of draws.
 The CRPS is computed via the empirical distribution function (EDF) approximation by default (`method = :edf`).
-An unbiased finite-ensemble variant is available via `method = :fair` (Ferro 2014; requires at least two unweighted draws), and a kernel density estimate is available via `method = :kde`.
+An unbiased finite-sample variant is available via `method = :fair` (Ferro 2014; requires at least two unweighted draws), and a kernel density estimate is available via `method = :kde`.
 Its bandwidth `bw` defaults to Silverman's rule of thumb; passing `bw` to `:edf` or `:fair` warns that it is ignored, matching R's behaviour for `:edf`.
 
 ```@example modes
@@ -56,7 +56,7 @@ crps(draws, 0.5)
 ```
 
 ```@example modes
-crps(draws, 0.5; method = :fair)  # finite-ensemble unbiased CRPS (Ferro 2014)
+crps(draws, 0.5; method = :fair)  # finite-sample unbiased CRPS (Ferro 2014)
 ```
 
 ```@example modes
@@ -71,7 +71,7 @@ logs(draws, 0.5)   # always uses KDE
 dss(draws, 0.5)    # uses sample mean and population variance
 ```
 
-### Weighted ensemble members
+### Weighted draws
 
 Importance weights can be passed to `crps` (EDF method) and `dss`:
 
@@ -97,7 +97,7 @@ dss_moments(0.5, 1.0, 4.0)   # observation y=0.5, mean=1.0, variance=4.0
 
 The error-spread score of Christensen, Moroz and Palmer (2015) also takes
 moment forecasts, extending them with the skewness. It assesses whether the
-spread and skewness of an ensemble forecast are consistent with its error:
+spread and skewness of a sample forecast are consistent with its error:
 
 ```@example modes
 ess_moments(0.5, 1.0, 4.0, 0.3)   # as above, with skewness 0.3
@@ -125,7 +125,7 @@ For the score at each level separately, pass `reduce = identity`:
 quantile_score(levels, qs, 0.5; reduce = identity)
 ```
 
-For a single quantile level from an ensemble:
+For a single quantile level from a sample:
 
 ```@example modes
 quantile_score(draws, 0.5; alpha = 0.9)   # 90th-percentile score
@@ -139,7 +139,7 @@ interval_score(-1.645, 1.645, 0.5, 0.9)
 ```
 
 ```@example modes
-interval_score(draws, 0.5; level = 0.9)   # same, estimated from the ensemble
+interval_score(draws, 0.5; level = 0.9)   # same, estimated from the sample
 ```
 
 A forecast given as a median and several central intervals, or as a set of quantiles that pair up around the median, can be scored with the weighted interval score `wis`:
@@ -150,15 +150,15 @@ wis([0.05, 0.25, 0.5, 0.75, 0.95], [-1.645, -0.674, 0.0, 0.674, 1.645], 0.5)
 
 `decompose(interval_score, ...)` and `decompose(wis, ...)` split these scores into dispersion, overprediction and underprediction.
 
-## Multivariate ensembles
+## Multivariate samples
 
-For a `d`-dimensional ensemble of `m` members, represent the forecast as a
-`d × m` matrix (each column is one member) and the observation as a length-`d`
+For a `d`-dimensional sample of `m` draws, represent the forecast as a
+`d × m` matrix (each column is one draw) and the observation as a length-`d`
 vector:
 
 ```@example modes
 d, m = 3, 200
-X = randn(d, m)   # 3-dimensional, 200-member ensemble
+X = randn(d, m)   # 3-dimensional, 200-draw sample
 y = [0.1, -0.2, 0.5]
 
 es(X, y)    # energy score

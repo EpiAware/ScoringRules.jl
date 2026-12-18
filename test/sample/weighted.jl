@@ -1,9 +1,9 @@
-@testitem "weighted ensemble scores match R scoringRules" setup = [References] begin
+@testitem "weighted sample scores match R scoringRules" setup = [References] begin
     using ScoringRules
     atol = 1.0e-9
     rtol = 1.0e-7
 
-    # ---------- helpers: load ensembles ----------
+    # ---------- helpers: load samples ----------
 
     function load_univ_ens(id::Int)
         c, _ = References.load("ens_univ_$id")
@@ -57,7 +57,7 @@
             ref = c["owcrps"][i]
             got = owcrps(dat, y; a = a, b = b)
             # Both Julia and R return 0 when y is outside (a,b); NaN when all
-            # member weights are zero.
+            # sample weights are zero.
             if isnan(ref)
                 @test isnan(got)
             else
@@ -166,15 +166,15 @@
     end
 end
 
-@testitem "ow* scores return NaN when no member has positive weight" begin
+@testitem "ow* scores return NaN when no draw has positive weight" begin
     using ScoringRules
 
     dat = collect(range(-2.0, 2.0; length = 20))
     X = reshape(collect(range(-2.0, 2.0; length = 60)), 3, 20)
     y_mv = [0.0, 0.0, 0.0]
 
-    # The interval (a, b) lies entirely outside the ensemble range, so every
-    # member weight is zero and no conditional forecast exists.
+    # The interval (a, b) lies entirely outside the sample range, so every
+    # sample weight is zero and no conditional forecast exists.
     a, b = 100.0, 200.0
 
     @test isnan(owcrps(dat, 0.5; a = a, b = b))
@@ -189,13 +189,13 @@ end
     @test isnan(owvs(X, y_mv; weight_func = z -> 0.0))
     @test isnan(owmmds(X, y_mv; weight_func = z -> 0.0))
 
-    # Invalid (negative) member weights still error, even when they sum to
+    # Invalid (negative) sample weights still error, even when they sum to
     # zero: `dat` is symmetric about 0, so `z -> z` gives Σw = 0.
     @test_throws ArgumentError owcrps(dat, 0.5; weight_func = z -> -1.0)
     @test_throws ArgumentError owcrps(dat, 0.5; weight_func = z -> z)
 end
 
-@testitem "member-weighted tw/ow scores match R scoringRules" setup = [References] begin
+@testitem "sample-weighted tw/ow scores match R scoringRules" setup = [References] begin
     using ScoringRules
     atol = 1.0e-9
     rtol = 1.0e-7
@@ -226,7 +226,7 @@ end
         [-2.0, 2.0, -1.0],
     ]
 
-    # Deterministic member-weight vectors, mirroring generate_references.R.
+    # Deterministic sample-weight vectors, mirroring generate_references.R.
     function member_w(m::Int, w_id::Int)
         w_id == 1 && return fill(2.0, m)
         w_id == 2 && return collect(1.0:m)
@@ -245,7 +245,7 @@ end
 
     c, n = References.load("member_w_weighted_univ")
 
-    @testset "twcrps / owcrps with member weights" begin
+    @testset "twcrps / owcrps with sample weights" begin
         for i in 1:n
             dat = univ_ens[Int(c["ens_id"][i])]
             y = c["y"][i]
@@ -259,7 +259,7 @@ end
 
     cw, nw = References.load("member_w_weighted_mv")
 
-    @testset "tw/ow multivariate scores with member weights" begin
+    @testset "tw/ow multivariate scores with sample weights" begin
         for i in 1:nw
             X = mv_ens[Int(cw["ens_id"][i])]
             y = ys_mv[Int(cw["y_id"][i])]
@@ -287,8 +287,8 @@ end
         @test_throws ArgumentError twcrps(dat, 0.0; w = fill(-1.0, length(dat)))
     end
 
-    @testset "all-zero member weights give NaN for outcome-weighted scores" begin
-        # No member has positive weight, so the outcome-weighted scores are
+    @testset "all-zero sample weights give NaN for outcome-weighted scores" begin
+        # No draw has positive weight, so the outcome-weighted scores are
         # undefined: R's ow*_sample return NaN, and so must we, consistently
         # across the univariate and multivariate scores.
         X = mv_ens[1]
@@ -326,8 +326,8 @@ end
         [-2.0, 2.0, -1.0],
     ]
 
-    # Deterministic member-weight vectors, mirroring generate_references.R;
-    # w_id 0 means no member weights.
+    # Deterministic sample-weight vectors, mirroring generate_references.R;
+    # w_id 0 means no sample weights.
     function member_w(m::Int, w_id::Int)
         w_id == 0 && return nothing
         w_id == 1 && return fill(2.0, m)
@@ -376,11 +376,11 @@ end
     end
 end
 
-@testitem "tw/ow CRPS do not depend on the ensemble's axes" tags = [:sample] begin
+@testitem "tw/ow CRPS do not depend on the sample's axes" tags = [:sample] begin
     using ScoringRules
     using OffsetArrays
 
-    # An ensemble with offset axes scores as the plain vector of the same
+    # A sample with offset axes scores as the plain vector of the same
     # values; the reference values are from R scoringRules 1.1.3 on that
     # plain vector.
     v = [3.0, 1.0, 2.0, 5.0, -0.5]
@@ -403,10 +403,10 @@ end
     end
 end
 
-@testitem "weighted CRPS does not wrap integer ensembles" tags = [:sample] begin
+@testitem "weighted CRPS does not wrap integer samples" tags = [:sample] begin
     using ScoringRules
 
-    # Members and observation near the limits of each type, scored against
+    # Draws and observation near the limits of each type, scored against
     # the same values as Float64 (whose scores are checked against R above).
     # A custom chaining function keeps the integer type, so the default
     # clamping alone would not show the wrap.
@@ -425,11 +425,11 @@ end
     end
 end
 
-@testitem "twcrps scores offset member weights as plain ones" tags = [:sample] begin
+@testitem "twcrps scores offset sample weights as plain ones" tags = [:sample] begin
     using ScoringRules
     using OffsetArrays: OffsetArray
 
-    # The multivariate scores reject offset member weights; the univariate
+    # The multivariate scores reject offset sample weights; the univariate
     # twcrps shares their weight normalisation and must still accept them.
     dat = [0.3, -1.2, 0.8, 0.1]
     w = [1.0, 2.0, 0.5, 1.5]
