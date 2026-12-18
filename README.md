@@ -43,7 +43,7 @@ Scores that both packages have use the formulae and algorithms of the R package.
 
 The interface follows Julia conventions:
 
-- Each forecast is a Distributions.jl object whose type selects the method: `crps(Normal(0, 1), 0.4)` does what `crps_norm` does in R.
+- A parametric forecast is a Distributions.jl object whose type selects the method: `crps(Normal(0, 1), 0.4)` does what `crps_norm` does in R.
 - Gradients come from automatic differentiation. There are no counterparts to the hand-written `gradcrps_*` and `hesscrps_*` functions of the R package.
 - `LogLaplace`, `TwoPieceNormal` and `TwoPieceExponential` are defined here because Distributions.jl does not have them.
 
