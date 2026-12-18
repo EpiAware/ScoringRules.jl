@@ -291,8 +291,6 @@ end
     using ForwardDiff: derivative
 
     f(y, ξ) = crps(GeneralizedExtremeValue(0.0, 1.0, ξ), y)
-    # Richardson-extrapolated central difference of the general form, which is
-    # accurate well away from the Gumbel branch.
     function slope(y)
         cd(h) = (f(y, h) - f(y, -h)) / (2h)
         return (4 * cd(1.0e-3) - cd(2.0e-3)) / 3
@@ -300,8 +298,6 @@ end
     for y in (-20.0, -4.5, -3.5, -2.0, -0.5, 0.0, 0.7, 3.0, 10.0, 40.0), ξ in (0.0, 1.0e-9, -1.0e-9, 1.0e-7)
         @test derivative(s -> f(y, s), ξ) ≈ slope(y) atol = 1.0e-5
     end
-    # The first-order term moves the value by about ξ, which the Gumbel form
-    # alone would miss.
     for y in (-2.0, 0.0, 1.5), ξ in (1.0e-7, -1.0e-7)
         @test f(y, ξ) ≈ f(y, 0.0) + ξ * slope(y) atol = 1.0e-10
     end

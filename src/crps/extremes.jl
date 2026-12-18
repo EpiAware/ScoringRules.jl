@@ -30,13 +30,8 @@ end
 # GEV
 # ---------------------------------------------------------------------------
 
-# d/dξ of the standardised GEV CRPS at ξ = 0, for the observation `y`.
-# Mapping the GEV to a Gumbel variable S through x = (e^{ξS} − 1)/ξ turns the
-# CRPS integral into one over the Gumbel cdf, whose ξ-derivative at 0 reduces to
-# `∫_y^∞ s² g(s) ds − E[(S + ln 2)²]/2` with g the Gumbel density. With u = e^{-y}
-# the integral is `∫_0^u ln²t e^{-t} dt = e^{-u} Σ_m u^m/m! [(ln u − H_m)² + H2_m]`,
-# with H_m and H2_m the harmonic sums of 1/j and 1/j². Every term is positive,
-# so there is no cancellation. Beyond u = 60 the sum is E[S²] to rounding.
+# d/dξ of the standardised GEV CRPS at ξ = 0, as a series with positive terms
+# in u = e^{-y}; beyond u = 60 the sum is E[S²] to rounding.
 function _gev_gumbel_shape_slope(y::Real)
     T = float(typeof(y))
     ln2 = log(T(2))
