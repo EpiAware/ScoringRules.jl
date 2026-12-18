@@ -287,7 +287,7 @@ rps(p, 1)
 
 ## Probability integral transform
 
-`pit` gives the probability integral transform of a single forecast and observation as a `(lower, upper)` range. For a continuous distribution the range is the point `cdf(d, y)`; for a discrete distribution, a sample or a quantile forecast it spans the forecast CDF just below `y` to its value at `y`. `randomise = true` draws a value uniformly from the range.
+`pit` gives the probability integral transform of a single forecast and observation as a `(lower, upper)` range. For a continuous distribution the range is the point `cdf(d, y)`; otherwise it spans the forecast CDF just below `y` to its value at `y`. `randomise = true` draws a value uniformly from the range.
 
 ```@example ref
 pit(Normal(0, 1), 0.5)

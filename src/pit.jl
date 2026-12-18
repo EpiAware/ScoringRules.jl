@@ -1,13 +1,8 @@
-# Probability integral transform of a single forecast and observation.
-#
 # Czado, C., Gneiting, T. and Held, L. (2009): Predictive model assessment for
 #   count data, Biometrics 65, 1254–1261.
-#   https://doi.org/10.1111/j.1541-0420.2009.01191.x
 
 export pit
 
-# The PIT is a range [lower, upper]; `randomise` draws uniformly from it, which
-# is the randomised PIT of Czado et al. (2009).
 function _pit_result(lower, upper, randomise::Bool, rng::AbstractRNG)
     randomise || return (lower, upper)
     return lower + (upper - lower) * rand(rng)
@@ -18,23 +13,17 @@ end
     pit(dat, y; randomise = false, rng = Random.default_rng())
     pit(q_levels, q_forecasts, y; randomise = false, rng = Random.default_rng())
 
-Probability integral transform of the forecast at the observation `y`, for a
-`Distributions.jl` distribution `d` (continuous or discrete), a sample `dat`
-or a quantile forecast.
+Probability integral transform of a distribution `d`, sample `dat` or quantile
+forecast at the observation `y`.
 
-Returns the tuple `(lower, upper)`. For a continuous distribution both are
-`cdf(d, y)`. Otherwise the PIT is not a single value, and the range runs from
-the forecast CDF just below `y` to its value at `y`; the nonrandomised PIT of
-Czado, Gneiting and Held (2009) treats it as uniform on that range. With
-`randomise = true` a single value is drawn uniformly from the range, using
-`rng`, and returned instead.
+Returns the tuple `(lower, upper)`. With `randomise = true` returns a single
+value drawn uniformly from that range using `rng`.
 
   - Distribution: for a discrete `d` the range is `cdf(d, y - 1)` to
     `cdf(d, y)`, collapsing to a point when `y` is not an integer.
   - Sample: the share of members below `y` and the share at or below `y`.
   - Quantile forecast: the largest level whose quantile is below `y` (0 if
     none) and the smallest level whose quantile is at least `y` (1 if none).
-    The range is wider than a point whenever `y` falls between quantiles.
 
 # Examples
 
