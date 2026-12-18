@@ -78,7 +78,7 @@ For the weighted scores (`twcrps`, `owcrps` and their relatives):
 
 > Allen, S. (2024). Weighted scoringRules: Emphasizing Particular Outcomes When Evaluating Probabilistic Forecasts. *Journal of Statistical Software*, 110(8), 1–26. <https://doi.org/10.18637/jss.v110.i08>
 
-The initial port added no statistical methods of its own. The maintainers of ScoringRules.jl are responsible for errors in the translation and in later development. Please report a result that differs from R as a bug here, unless [Differences from R](https://epiaware.org/ScoringRules.jl/dev/explanation/differences-from-r) lists it.
+The initial port of `scoringRules` to Julia added no statistical methods of its own. The maintainers of ScoringRules.jl are responsible for errors in the translation and in later development. Please report a result that differs from R as a bug here, unless [Differences from R](https://epiaware.org/ScoringRules.jl/dev/explanation/differences-from-r) lists it.
 
 <!-- standard-sections:start -->
 <!-- MANAGED by EpiAwarePackageTools.scaffold — do not edit between the
