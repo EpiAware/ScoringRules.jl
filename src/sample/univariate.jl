@@ -298,8 +298,8 @@ estimate.  If `bw` is `nothing`, Silverman's rule-of-thumb bandwidth is used
 
 With `method = :pmf` the forecast is the empirical probability mass function
 of a discrete ensemble: the score is `-log(p + offset)`, where `p` is the share
-of members equal to `y`.  An observation that no member hit scores `Inf`
-unless `offset > 0`.  The `bw` argument is ignored, with a warning.
+of members equal to `y`.  An observation matched by no member scores `Inf`
+unless `offset > 0`.  The `bw` argument is ignored with a warning.
 
 # Arguments
 
