@@ -40,6 +40,7 @@ function _gev_gumbel_shape_slope(y::Real)
     K = (ES2 + 2 * γ * ln2 + ln2^2) / 2
     u = exp(-y)
     u > 60 && return ES2 - K
+    u < eps(T) && return -K      # u → 0 limit; avoids 0 * Inf at huge y
     lnu = -y
     term = u * exp(-u)           # e^{-u} u^m / m! at m = 1
     H = one(T)

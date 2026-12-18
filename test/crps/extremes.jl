@@ -301,4 +301,11 @@ end
     for y in (-2.0, 0.0, 1.5), ξ in (1.0e-7, -1.0e-7)
         @test f(y, ξ) ≈ f(y, 0.0) + ξ * slope(y) atol = 1.0e-10
     end
+    # Very large y: the slope tends to -K and must stay finite.
+    γ = Base.MathConstants.eulergamma
+    K = ((γ^2 + π^2 / 6) + 2 * γ * log(2) + log(2)^2) / 2
+    for ξ in (0.0, 1.0e-9)
+        @test isfinite(f(1.0e200, ξ))
+        @test derivative(s -> f(1.0e200, s), ξ) ≈ -K rtol = 1.0e-8
+    end
 end
